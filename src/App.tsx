@@ -1,5 +1,4 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AppearanceMenu } from './components/AppearanceMenu.tsx';
 import { ChartActions, TextNoteInput } from './components/ChartActions.tsx';
 import { ChartSummary, GlanceToggle } from './components/ChartSummary.tsx';
 import { summarize } from './lib/summary.ts';
@@ -13,6 +12,8 @@ import { MarketPulse } from './components/MarketPulse.tsx';
 import { TradePanel } from './components/TradePanel.tsx';
 import { useChat } from './hooks/useChat.ts';
 import { useChatTools } from './hooks/useChatTools.ts';
+import type { TradeLine, TradeMark } from './components/PriceChart.tsx';
+import { DEFAULT_FRAMES, type Frame } from './lib/frames.ts';
 import type { CompareScale, TradeLine, TradeMark } from './components/PriceChart.tsx';
 import { MarketStatusPill } from './components/MarketStatusPills.tsx';
 import { DEFAULT_FRAMES, upgradeFrames, type Frame } from './lib/frames.ts';
@@ -60,6 +61,9 @@ import { findPeers } from './lib/pulse.ts';
 import type { MarketId } from './lib/types.ts';
 import { INTERVALS, PERIODS, intervalForPeriod, isIntervalId, isIntraday, isPeriodId, periodForInterval, reachedListing, stepBack, unsupportedReason, type IntervalId, type PeriodId } from './lib/ranges.ts';
 import { load, save } from './lib/storage.ts';
+import { AuthGate } from './components/AuthControl.tsx';
+import { TopbarMenu } from './components/TopbarMenu.tsx';
+import { useAuth } from './hooks/useAuth.tsx';
 
 type Layout = 'single' | 'multi';
 type View = 'markets' | 'chart' | 'portfolio';
@@ -184,7 +188,7 @@ function linkFor(p: Prefs): string {
 
 const isNarrow = () => typeof window !== 'undefined' && window.matchMedia('(max-width: 1023px)').matches;
 
-export function App() {
+function AppWorkspace() {
   const [prefs, setPrefs] = useState<Prefs>(() => applyLink(loadPrefs(), decodeLink(window.location.search)));
   const prefsRef = useRef(prefs);
   prefsRef.current = prefs;
@@ -701,12 +705,7 @@ export function App() {
             </svg>
             <span className="btn-label">Ask AI</span>
           </button>
-          <button className="icon-btn help-btn" onClick={() => setWelcome(true)} aria-label="What can this site do?" title="What can this site do?">
-            ?
-          </button>
-          <AppearanceMenu />
-          <MarketStatusPill market="IN" selected={prefs.market === 'IN'} onSelect={() => chooseMarket('IN')} />
-          <MarketStatusPill market="US" selected={prefs.market === 'US'} onSelect={() => chooseMarket('US')} />
+          <TopbarMenu market={prefs.market} onMarket={chooseMarket} onHelp={() => setWelcome(true)} />
         </div>
       </header>
 
@@ -1100,4 +1099,23 @@ export function App() {
       <SearchPalette open={search != null} actions={actions} mode={search ?? 'chart'} context={search === 'watchlist' ? wl.active.name : undefined} onClose={() => setSearch(null)} onSelect={onSearchSelect} />
     </div>
   );
+}
+
+/** Resolve the persisted Firebase session before mounting any private workspace UI. */
+export function App() {
+  const { user, loading } = useAuth();
+
+  if (loading) {
+    return (
+      <main className="auth-loading-screen" aria-busy="true" aria-live="polite">
+        <div className="auth-loading-card">
+          <span className="auth-loading-mark" aria-hidden="true">▥</span>
+          <span>Restoring your market workspace…</span>
+        </div>
+      </main>
+    );
+  }
+
+  if (!user) return <AuthGate />;
+  return <AppWorkspace />;
 }

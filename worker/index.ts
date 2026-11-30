@@ -6,6 +6,7 @@ import { handleApi } from '../server/api.ts';
 
 interface Env {
   ASSETS: { fetch(request: Request): Promise<Response> };
+  FIREBASE_PROJECT_ID: string;
 }
 
 interface ExecutionContext {
@@ -15,7 +16,7 @@ interface ExecutionContext {
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
-    if (url.pathname.startsWith('/api/')) return handleApi(request, (p) => ctx.waitUntil(p));
+    if (url.pathname.startsWith('/api/')) return handleApi(request, (p) => ctx.waitUntil(p), env.FIREBASE_PROJECT_ID);
     return env.ASSETS.fetch(request);
   },
 };

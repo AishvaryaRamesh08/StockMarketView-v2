@@ -23,7 +23,10 @@ function localApi(): Plugin {
       server.middlewares.use('/api', async (req, res) => {
         try {
           const { handleApi } = (await server.ssrLoadModule('/server/api.ts')) as typeof import('./server/api.ts');
-          const response = await handleApi(new Request(new URL(req.originalUrl ?? req.url ?? '/', 'http://localhost')));
+          const headers = new Headers();
+          const authorization = req.headers.authorization;
+          if (typeof authorization === 'string') headers.set('Authorization', authorization);
+          const response = await handleApi(new Request(new URL(req.originalUrl ?? req.url ?? '/', 'http://localhost'), { headers }));
           res.statusCode = response.status;
           response.headers.forEach((value, key) => res.setHeader(key, value));
           res.end(Buffer.from(await response.arrayBuffer()));

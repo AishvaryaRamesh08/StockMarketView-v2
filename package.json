@@ -13,6 +13,8 @@
     "data:patterns": "node scripts/build-patterns.ts IN && node scripts/build-patterns.ts US"
   },
   "dependencies": {
+    "firebase": "^13.4.0",
+    "jose": "^6.2.18",
     "lightweight-charts": "^5.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
