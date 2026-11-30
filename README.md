@@ -234,6 +234,25 @@ npm test
 npm run build
 ```
 
+## Firebase Authentication
+
+Firebase Authentication handles account registration, email/password sign-in, Google sign-in, email verification,
+password reset, token refresh and browser sign-out. The Worker verifies Firebase ID tokens on private API routes.
+`GET /api/v1/me` returns the verified Firebase `uid` and basic profile claims; watchlists and preferences are not
+synced to a backend yet.
+
+1. In Firebase Console, open **Authentication → Sign-in method** and enable **Email/Password** and **Google**.
+2. In **Authentication → Settings → Authorized domains**, add `localhost` and the deployed site hostname.
+3. In **Project settings → General → Your apps**, register a Web app if one is not already listed, then copy its config.
+4. Copy `.env.example` to `.env.local` and set the Firebase web app values (`API_KEY`, `APP_ID`, and
+   `MESSAGING_SENDER_ID`). Keep `.env.local` out of version control.
+5. Restart `npm run dev`. The Worker project ID is configured in `wrangler.toml`; the Firebase web app config is
+   provided at build time through the `VITE_FIREBASE_*` environment variables.
+
+The Firebase web config is public client configuration. Do not add a Firebase service-account key to the browser or
+repository. Authentication tokens are sent to `/api/v1/me` as bearer tokens and verified against the Firebase
+project's signing keys before the API returns a user identity.
+
 Refresh the ticker list (NSE official list + v1's BSE list + NASDAQ Trader directories) with `npm run symbols`.
 
 Build the market data locally with `npm run data:universe` then `npm run data:patterns` (files go to `data-out/`,

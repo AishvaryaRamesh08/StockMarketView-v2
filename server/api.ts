@@ -24,6 +24,7 @@ import {
   type YahooSparkResponse,
 } from './yahoo.ts';
 import { NEWS_FEEDS, mergeNews, parseRss, type NewsResponse } from './news.ts';
+import { verifyFirebaseIdentity } from './auth.ts';
 import { DATA_BASE_URL, PULSE_INDICES, isMarketId, type PatternFeed, type Pulse, type PulseStock, type Universe } from '../src/lib/marketData.ts';
 
 const RANGES = ['1d', '5d', '1mo', '3mo', '6mo', 'ytd', '1y', '5y', '10y', 'max'] as const;
@@ -421,10 +422,20 @@ async function newsRoute(params: URLSearchParams): Promise<Response> {
 
 /* --------------------------------- router ---------------------------------- */
 
-export async function handleApi(request: Request, waitUntil?: (p: Promise<unknown>) => void): Promise<Response> {
+export async function handleApi(request: Request, waitUntil?: (p: Promise<unknown>) => void, firebaseProjectId = 'stockmarket-db937'): Promise<Response> {
   if (request.method !== 'GET') return fail(405, 'Method not allowed');
   const url = new URL(request.url);
   const route = url.pathname.replace(/^\/api\/?/, '').replace(/\/$/, '');
+
+  // Private identity responses must never enter the shared public edge cache.
+  if (route === 'v1/me') {
+    const identity = await verifyFirebaseIdentity(request, firebaseProjectId);
+    if (!identity) return fail(401, 'A valid Firebase sign-in is required');
+    return new Response(JSON.stringify(identity), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'private, no-store' },
+    });
+  }
 
   const cache = edgeCache();
   // Normalise the cache key so `?a=1&b=2` and `?b=2&a=1` share an entry.
