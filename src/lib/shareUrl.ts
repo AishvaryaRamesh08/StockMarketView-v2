@@ -9,6 +9,7 @@
  * share a drawing is the image export.
  */
 import { isOverlayId, type OverlayId } from './overlays.ts';
+import { decodeDrawings, encodeDrawings, type Drawing } from './drawings.ts';
 import { isIntervalId, isPeriodId, type IntervalId, type PeriodId } from './ranges.ts';
 import type { MarketId } from './types.ts';
 
@@ -23,6 +24,8 @@ export interface LinkState {
   /** How compared lines are scaled: % change (default) or % of each one's high. */
   compareScale?: 'change' | 'max';
   layout?: 'single' | 'multi';
+  /** The open stock's drawings, only in links made with the Share button. */
+  drawings?: Drawing[];
 }
 
 const SYMBOL_RE = /^[A-Za-z0-9.^=&-]{1,24}$/;
@@ -44,6 +47,7 @@ export function encodeLink(s: LinkState): string {
   if (s.compare?.length) add('c', s.compare.join(','));
   if (s.compare?.length && s.compareScale === 'max') add('cs', 'max');
   if (s.layout === 'multi') add('l', 'multi');
+  if (s.drawings?.length) parts.push(`d=${encodeDrawings(s.drawings)}`);
   return parts.join('&');
 }
 
@@ -70,6 +74,8 @@ export function decodeLink(search: string): LinkState | null {
     out.compare = Array.from(new Set((q.get('c') ?? '').split(',').filter((c) => SYMBOL_RE.test(c) && c !== symbol))).slice(0, MAX_COMPARE);
   }
   if (out.compare?.length) out.compareScale = q.get('cs') === 'max' ? 'max' : 'change';
+  const drawn = decodeDrawings(q.get('d'));
+  if (drawn.length) out.drawings = drawn;
   if (q.get('l') === 'multi') out.layout = 'multi';
   else out.layout = 'single';
   return out;

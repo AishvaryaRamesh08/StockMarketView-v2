@@ -45,3 +45,12 @@ describe('compare scale in links', () => {
     expect(decodeLink('s=AAPL&c=MSFT')?.compareScale).toBe('change');
   });
 });
+
+describe('drawings in links', () => {
+  it('carries the drawings of a shared chart', () => {
+    const q = encodeLink({ view: 'chart', symbol: 'AAPL', drawings: [{ id: 'x', tool: 'hline', a: { t: 1780000000, p: 290.17 } }] });
+    expect(q).toMatch(/&d=[A-Za-z0-9_-]+/);
+    expect(decodeLink(q)?.drawings?.[0]).toMatchObject({ tool: 'hline', a: { t: 1780000000, p: 290.17 } });
+    expect(decodeLink('s=AAPL')?.drawings).toBeUndefined();
+  });
+});

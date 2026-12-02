@@ -180,3 +180,69 @@ export const TOOL_LABEL: Record<DrawTool, string> = {
   fib: 'Fibonacci retracement',
   text: 'Text note',
 };
+
+/* ------------------------------ drawings in share links ------------------------------ */
+
+const TOOL_CODE: Record<DrawTool, string> = { trend: 'l', hline: 'h', rect: 'r', fib: 'f', text: 't' };
+const CODE_TOOL = Object.fromEntries(Object.entries(TOOL_CODE).map(([k, v]) => [v, k])) as Record<string, DrawTool>;
+/** Keeps share links a sensible length. */
+export const MAX_LINK_DRAWINGS = 40;
+const MAX_NOTE = 200;
+
+const round = (p: number) => Number(p.toPrecision(7));
+
+function toBase64Url(s: string): string {
+  const bytes = new TextEncoder().encode(s);
+  let bin = '';
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function fromBase64Url(s: string): string {
+  const bin = atob(s.replace(/-/g, '+').replace(/_/g, '/'));
+  return new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
+}
+
+/** A compact, URL-safe form of a stock's drawings, for the Share link (empty string when none). */
+export function encodeDrawings(list: Drawing[]): string {
+  if (!list.length) return '';
+  const rows = list.slice(0, MAX_LINK_DRAWINGS).map((d) => {
+    const row: Array<string | number> = [TOOL_CODE[d.tool], d.a.t, round(d.a.p)];
+    if (d.b) row.push(d.b.t, round(d.b.p));
+    if (d.text) row.push(d.text.slice(0, MAX_NOTE));
+    return row;
+  });
+  return toBase64Url(JSON.stringify(rows));
+}
+
+/** Drawings read from a Share link. Anything malformed is dropped rather than trusted. */
+export function decodeDrawings(s: string | null | undefined): Drawing[] {
+  if (!s || s.length > 12_000) return [];
+  let rows: unknown;
+  try {
+    rows = JSON.parse(fromBase64Url(s));
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(rows)) return [];
+  const out: Drawing[] = [];
+  rows.slice(0, MAX_LINK_DRAWINGS).forEach((r, i) => {
+    if (!Array.isArray(r)) return;
+    const tool = CODE_TOOL[r[0] as string];
+    if (!tool) return;
+    const nums = r.slice(1).filter((x): x is number => typeof x === 'number');
+    const text = r.find((x, j) => j > 0 && typeof x === 'string') as string | undefined;
+    const d: Drawing = { id: `link${i}-${Math.random().toString(36).slice(2, 8)}`, tool, a: { t: nums[0], p: nums[1] } };
+    if (TWO_POINT_TOOLS.has(tool)) d.b = { t: nums[2], p: nums[3] };
+    if (tool === 'text') d.text = (text ?? '').slice(0, MAX_NOTE);
+    if (isDrawing(d)) out.push(d);
+  });
+  return out;
+}
+
+/** Adds drawings from a link to the ones already saved, skipping any that are already there. */
+export function mergeDrawings(saved: Drawing[], incoming: Drawing[]): Drawing[] {
+  const key = (d: Drawing) => [d.tool, d.a.t, round(d.a.p), d.b?.t ?? '', d.b ? round(d.b.p) : '', d.text ?? ''].join('|');
+  const have = new Set(saved.map(key));
+  return [...saved, ...incoming.filter((d) => !have.has(key(d)))];
+}

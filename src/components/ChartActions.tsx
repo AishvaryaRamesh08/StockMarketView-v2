@@ -104,7 +104,7 @@ export function ChartActions(p: Props) {
           ))}
       </div>
 
-      {p.tool && <span className="tool-hint">{TOOL_HINT[p.tool]} · Esc to cancel</span>}
+      {p.tool && <span className="tool-hint">{TOOL_HINT[p.tool]} · Esc to cancel · saved in this browser; Share sends them with the link</span>}
 
       <div className="share-tools">
         <div className="menu-root" ref={exportRoot}>

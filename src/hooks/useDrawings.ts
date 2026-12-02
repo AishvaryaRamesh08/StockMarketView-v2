@@ -1,9 +1,22 @@
 import { useCallback, useEffect, useState } from 'react';
-import { commit as commitHistory, historyOf, isDrawing, redo as redoHistory, undo as undoHistory, type Drawing, type History } from '../lib/drawings.ts';
+import { commit as commitHistory, historyOf, isDrawing, mergeDrawings, redo as redoHistory, undo as undoHistory, type Drawing, type History } from '../lib/drawings.ts';
 import { load, save } from '../lib/storage.ts';
 
 const keyFor = (symbol: string) => `smv.drawings.${symbol}`;
 const isDrawingList = (v: unknown): v is Drawing[] => Array.isArray(v) && v.every(isDrawing);
+
+/** Saves drawings that arrived in a Share link alongside the ones already in this browser. */
+export function addDrawingsFromLink(symbol: string, incoming: Drawing[]): void {
+  if (incoming.length) save(keyFor(symbol), mergeDrawings(load(keyFor(symbol), [], isDrawingList), incoming));
+}
+
+/** Asks the browser to keep this site's saved data (drawings, watchlists) instead of clearing it under storage pressure. */
+let persistAsked = false;
+function askToPersist() {
+  if (persistAsked) return;
+  persistAsked = true;
+  navigator.storage?.persist?.().catch(() => {});
+}
 
 /** The open stock's drawings, saved in this browser, with undo/redo for this session. */
 export function useDrawings(symbol: string) {
@@ -20,7 +33,10 @@ export function useDrawings(symbol: string) {
     (fn: (h: History) => History) =>
       setState((s) => {
         const next = fn(s.h);
-        if (next !== s.h) save(keyFor(s.symbol), next.present);
+        if (next !== s.h) {
+          save(keyFor(s.symbol), next.present);
+          askToPersist();
+        }
         return { ...s, h: next };
       }),
     [],

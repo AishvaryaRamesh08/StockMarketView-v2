@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { commit, distToSegment, fibPrices, fracIndex, historyOf, hitTest, isDrawing, medianStep, redo, timeAtIndex, undo, type Drawing, type Shape } from './drawings.ts';
+import { commit, decodeDrawings, encodeDrawings, mergeDrawings, distToSegment, fibPrices, fracIndex, historyOf, hitTest, isDrawing, medianStep, redo, timeAtIndex, undo, type Drawing, type Shape } from './drawings.ts';
 
 describe('time-axis maths', () => {
   // Daily bars Mon–Fri then the next Mon: the weekend gap is one bar wide on screen.
@@ -107,5 +107,31 @@ describe('isDrawing', () => {
     expect(isDrawing({ id: 'x', tool: 'circle', a: { t: 1, p: 2 } })).toBe(false);
     expect(isDrawing({ id: 'x', tool: 'trend', a: { t: 'no', p: 2 } })).toBe(false);
     expect(isDrawing(null)).toBe(false);
+  });
+});
+
+describe('drawings in share links', () => {
+  const list: Drawing[] = [
+    { id: 'a', tool: 'trend', a: { t: 1774272600, p: 249.6429457892305 }, b: { t: 1788874200, p: 302.8832449575101 } },
+    { id: 'b', tool: 'hline', a: { t: 1780000000, p: 290.17 } },
+    { id: 'c', tool: 'text', a: { t: 1781000000, p: 300 }, text: 'Breakout ₹ zone' },
+  ];
+  it('round-trips through the link, keeping tools, points and notes', () => {
+    const back = decodeDrawings(encodeDrawings(list));
+    expect(back.map((d) => d.tool)).toEqual(['trend', 'hline', 'text']);
+    expect(back[0].b?.t).toBe(1788874200);
+    expect(back[0].a.p).toBeCloseTo(249.6429, 3);
+    expect(back[2].text).toBe('Breakout ₹ zone');
+    expect(encodeDrawings(list)).toMatch(/^[A-Za-z0-9_-]+$/);
+  });
+  it('drops anything malformed instead of trusting it', () => {
+    expect(decodeDrawings('not-base64!!')).toEqual([]);
+    expect(decodeDrawings(encodeDrawings([]))).toEqual([]);
+    expect(decodeDrawings(btoa(JSON.stringify([['x', 1, 2], ['l', 1, 2]])))).toEqual([]);
+  });
+  it('does not add the same drawing twice when a link is opened again', () => {
+    const back = decodeDrawings(encodeDrawings(list));
+    expect(mergeDrawings(list, back)).toHaveLength(3);
+    expect(mergeDrawings([], back)).toHaveLength(3);
   });
 });

@@ -139,7 +139,7 @@ against TA-Lib ([results](scripts/talib-check/README.md)).
   shorter; the height is remembered. Double-click the grip or press Fit to window to go back to filling the screen.
 - **Image export**: download or copy the chart as a PNG with a caption (stock, timeframe, date) and no watermark.
 - **Shareable links**: the address bar always describes the chart on screen (stock, period, interval, indicators,
-  compare and its scale, layout), and Share copies it. Drawings are not part of links; share them as an image.
+  compare and its scale, layout), and Share copies it. Drawings are saved in the browser for each stock and survive closing it; the Share button also puts them in the link, so they open on any device or browser.
 - **Paper trading**: virtual INR and USD wallets (₹10,00,000 and $100,000 by default), market, limit and stop
   orders, long-only and whole shares. Market orders placed while a market is closed fill at the first price after
   the open. Fills, working orders and average cost are drawn on the chart. A Portfolio page shows account value,

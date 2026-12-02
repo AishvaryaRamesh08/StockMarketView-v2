@@ -39,7 +39,7 @@ import { useStickyPanels } from './hooks/useStickyPanels.ts';
 import { MAX_COMPARE, useCompare } from './hooks/useCompare.ts';
 import { useWatchlistBadges } from './hooks/useWatchlistBadges.ts';
 import { createSiteActions } from './lib/siteActions.ts';
-import { useDrawings } from './hooks/useDrawings.ts';
+import { addDrawingsFromLink, useDrawings } from './hooks/useDrawings.ts';
 import { usePaper } from './hooks/usePaper.ts';
 import { openOrders, positionOf, type Order } from './lib/paper.ts';
 import { useLiveChart } from './hooks/useLiveChart.ts';
@@ -48,7 +48,7 @@ import { useProfile } from './hooks/useProfile.ts';
 import { useQuotes } from './hooks/useQuotes.ts';
 import { useWatchlists } from './hooks/useWatchlists.ts';
 import { chartPng, copyImage, downloadBlob } from './lib/chartImage.ts';
-import { newId, type DrawTool } from './lib/drawings.ts';
+import { encodeDrawings, newId, type DrawTool } from './lib/drawings.ts';
 import { digitsFor } from './lib/format.ts';
 import { decodeLink, encodeLink, type LinkState } from './lib/shareUrl.ts';
 import { previousSession, supportResistance, type Level } from './lib/levels.ts';
@@ -185,7 +185,12 @@ function linkFor(p: Prefs): string {
 const isNarrow = () => typeof window !== 'undefined' && window.matchMedia('(max-width: 1023px)').matches;
 
 export function App() {
-  const [prefs, setPrefs] = useState<Prefs>(() => applyLink(loadPrefs(), decodeLink(window.location.search)));
+  const [prefs, setPrefs] = useState<Prefs>(() => {
+    const link = decodeLink(window.location.search);
+    // A shared chart's drawings are added to this browser's drawings for that stock.
+    if (link?.drawings && link.symbol) addDrawingsFromLink(link.symbol, link.drawings);
+    return applyLink(loadPrefs(), link);
+  });
   const prefsRef = useRef(prefs);
   prefsRef.current = prefs;
   const [search, setSearch] = useState<SearchMode | null>(null);
@@ -521,10 +526,11 @@ export function App() {
     }
   };
   const onShare = async () => {
-    const url = `${window.location.origin}${window.location.pathname}?${linkFor(prefs)}`;
+    const withDrawings = prefs.view === 'chart' && draw.drawings.length > 0;
+    const url = `${window.location.origin}${window.location.pathname}?${linkFor(prefs)}${withDrawings ? `&d=${encodeDrawings(draw.drawings)}` : ''}`;
     try {
       await navigator.clipboard.writeText(url);
-      setToast('Link copied. Drawings stay on this device; share them as an image.');
+      setToast(withDrawings ? `Link copied with your ${draw.drawings.length} drawing${draw.drawings.length === 1 ? '' : 's'}. It opens them on any device.` : 'Link copied.');
     } catch {
       window.prompt('Copy this link:', url);
     }
@@ -1072,6 +1078,12 @@ export function App() {
 
       {!focusMode && (
         <footer className="footer">
+          <p className="credit">
+            Developed by{' '}
+            <a href="https://aishvaryaramesh08.github.io/" target="_blank" rel="noopener">
+              Aishvarya Ramesh
+            </a>
+          </p>
           Prices refresh every 30 seconds and may be delayed by the exchange. Nothing on this site is investment advice. Data: Yahoo Finance (unofficial). Chart times are exchange time.
         </footer>
       )}

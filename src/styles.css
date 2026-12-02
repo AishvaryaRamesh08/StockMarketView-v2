@@ -5567,3 +5567,59 @@ button.pt-row:hover {
   align-self: flex-start;
   width: auto;
 }
+
+/* Developer credit at the bottom of every page. */
+.footer .credit {
+  margin: 0 0 6px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.footer .credit a {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.footer .credit a:hover,
+.footer .credit a:focus-visible {
+  text-decoration: underline;
+}
+
+/* The drawing rail: tinted in the accent colour so it reads as a toolbar at first glance. */
+.chart-actions.rail {
+  background: var(--accent-soft);
+  border-right-color: color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+.chart-actions.rail::before {
+  content: 'Draw';
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.chart-actions.rail .draw-tools .icon-btn:not(:disabled) {
+  color: var(--accent);
+}
+
+.chart-actions.rail .draw-tools .icon-btn:not(:disabled):hover {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.chart-actions.rail .draw-tools .icon-btn.pressed {
+  background: var(--accent-fill);
+  color: #fff;
+}
+
+.chart-actions.rail .draw-tools .divider {
+  background: color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+.chart-actions.rail .share-tools .tool-btn {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  background: var(--surface-1);
+}
