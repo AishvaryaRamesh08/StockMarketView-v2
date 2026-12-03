@@ -13,56 +13,45 @@ const INTERVAL_NAMES: Record<IntervalId, string> = {
   '1mo': 'Monthly',
 };
 
-interface Props {
-  period: PeriodId;
-  interval: IntervalId;
-  onPeriod: (p: PeriodId) => void;
-  onInterval: (i: IntervalId) => void;
-}
-
-export function ChartToolbar({ period, interval, onPeriod, onInterval }: Props) {
-  const bar = useRef<HTMLDivElement>(null);
-  // On narrow screens the chip rows scroll sideways; keep the selected chips in view.
+/** The period chips (1D … Max), in the bar under the chart. */
+export function PeriodChips({ period, onPeriod }: { period: PeriodId; onPeriod: (p: PeriodId) => void }) {
+  const row = useRef<HTMLDivElement>(null);
+  // On narrow screens the chips scroll sideways; keep the selected one in view.
   useEffect(() => {
-    bar.current?.querySelectorAll<HTMLElement>('.chip.active').forEach((el) => {
-      const row = el.parentElement!;
-      const left = el.offsetLeft - row.offsetLeft;
-      if (left < row.scrollLeft || left + el.offsetWidth > row.scrollLeft + row.clientWidth) {
-        row.scrollTo({ left: left - row.clientWidth / 2 + el.offsetWidth / 2 });
-      }
-    });
-  }, [period, interval]);
+    const el = row.current?.querySelector<HTMLElement>('.chip.active');
+    const r = row.current;
+    if (!el || !r) return;
+    const left = el.offsetLeft - r.offsetLeft;
+    if (left < r.scrollLeft || left + el.offsetWidth > r.scrollLeft + r.clientWidth) r.scrollTo({ left: left - r.clientWidth / 2 + el.offsetWidth / 2 });
+  }, [period]);
 
   return (
-    <div className="chart-toolbar" ref={bar}>
-      <div className="chip-group" role="radiogroup" aria-label="Time period">
-        {PERIODS.map((p) => (
-          <button
-            key={p.id}
-            role="radio"
-            aria-checked={p.id === period}
-            className={`chip ${p.id === period ? 'active' : ''}`}
-            onClick={() => onPeriod(p.id)}
-          >
-            {p.label}
-          </button>
-        ))}
-      </div>
-      {/* A dropdown rather than nine chips: the period is what people change most. */}
-      <label className="chip-group interval-select" title="Candle interval: how much time each candle covers">
-        <span className="visually-hidden">Candle interval</span>
-        <select value={interval} onChange={(e) => onInterval(e.target.value as IntervalId)}>
-          {INTERVALS.map((i) => {
-            const reason = unsupportedReason(period, i.id);
-            return (
-              <option key={i.id} value={i.id} disabled={reason != null}>
-                {INTERVAL_NAMES[i.id]}
-                {reason ? ' (n/a)' : ''}
-              </option>
-            );
-          })}
-        </select>
-      </label>
+    <div className="chip-group period-chips" role="radiogroup" aria-label="Time period" ref={row}>
+      {PERIODS.map((p) => (
+        <button key={p.id} role="radio" aria-checked={p.id === period} className={`chip ${p.id === period ? 'active' : ''}`} onClick={() => onPeriod(p.id)}>
+          {p.label}
+        </button>
+      ))}
     </div>
+  );
+}
+
+/** Candle interval: a dropdown rather than nine more chips. */
+export function IntervalSelect({ period, interval, onInterval }: { period: PeriodId; interval: IntervalId; onInterval: (i: IntervalId) => void }) {
+  return (
+    <label className="chip-group interval-select" title="Candle interval: how much time each candle covers">
+      <span className="visually-hidden">Candle interval</span>
+      <select value={interval} onChange={(e) => onInterval(e.target.value as IntervalId)}>
+        {INTERVALS.map((i) => {
+          const reason = unsupportedReason(period, i.id);
+          return (
+            <option key={i.id} value={i.id} disabled={reason != null}>
+              {INTERVAL_NAMES[i.id]}
+              {reason ? ' (n/a)' : ''}
+            </option>
+          );
+        })}
+      </select>
+    </label>
   );
 }

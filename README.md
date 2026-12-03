@@ -102,9 +102,12 @@ against TA-Lib ([results](scripts/talib-check/README.md)).
   the first candle or as **% of each one's high** in the period, so every line peaks at 100% and the shapes line up.
 - **Multi-timeframe** (optional; the single chart is the default): four charts of the same stock in a 2×2 grid,
   15-minute, hourly, daily and weekly by default, each changeable, with synced crosshairs.
-- **Details column**: on wide screens (1280 px and up) the day range, volume, 52-week range, market cap, P/E,
-  sector and the plain-English summary sit in a column to the right of the chart, sharing it with Trade and Ask AI,
-  so the space above the chart holds only the name and price. Close it to bring the numbers back above the chart.
+- **Chart-first layout**: one slim row above the chart (the stock's ticker and change, Indicators, Compare, Replay,
+  1 chart / 4 charts, Paper trade, full screen) and a bar under it (period, candle interval, Image, Share).
+- **Details column**: on wide screens (1280 px and up) the name and price, the plain-English summary, day range,
+  volume, 52-week range, market cap, P/E, similar stocks, the pattern track record and the what-if calculator sit in
+  a column to the right of the chart, sharing it with Trade and Ask AI, so the chart gets the rest of the window.
+  Close it to bring them back above and below the chart.
 - **Watchlists**: multiple named lists with live prices, sparklines and pattern badges.
 - **Markets page**: index cards, market breadth, and the NIFTY 500 / S&P 500
   top gainers and losers, refreshed every 2 minutes while the market is open.
@@ -114,8 +117,10 @@ against TA-Lib ([results](scripts/talib-check/README.md)).
   Fetched from the publishers' RSS feeds at most once an hour per Cloudflare location.
 - **Patterns today**: every NIFTY 500 and S&P 500 stock scanned for candlestick patterns after each close,
   ranked by unusual volume, with RSI; one click opens the chart with the pattern marked.
-- **Similar stocks**: same-industry peers below the chart, with one-click compare.
-- **Drawing tools**: trendline, horizontal level, rectangle, Fibonacci retracement and text notes. Select, drag to
+- **Similar stocks**: same-industry peers (in the Details column, or below the chart), with one-click compare.
+- **Drawing tools**: trendline, horizontal level, rectangle, Fibonacci retracement and text notes, in a tinted,
+  labelled rail down the chart's left edge (a row above the chart on phones), with shortcuts Alt/Option+T, H, R, F
+  and N. Select, drag to
   move, undo/redo (Cmd/Ctrl+Z), Delete to remove. Drawings are anchored to price and time, so they stay put when
   you change period or interval, and are saved per stock in this browser.
 - **Replay**: step through a stock's past candles one at a time (or play them at 1–10 candles a second) from any
@@ -158,9 +163,11 @@ against TA-Lib ([results](scripts/talib-check/README.md)).
   never reaches this site's Worker. The model is a setting (default `gemini-3.5-flash-lite`, the fastest); if it is overloaded, slow or out of
   quota the chat falls back to another Gemini model and says so. Voice input uses the
   browser's built-in speech recognition and is hidden where the browser lacks it.
-- **Welcome guide**: on the first visit, a compact guide to the three pages and main features (a bottom sheet on
-  phones); choosing Markets or Portfolio goes there, closing it stays on the chart. Reopened from **?**.
-- **IN / US switch**: the market status pills in the top bar choose the market for the whole site: the chart goes back
+- **Welcome guide**: on the first visit, a compact guide to the three pages and four main features (a bottom sheet
+  on phones); choosing Markets or Portfolio goes there, closing it stays on the chart. Reopened from **?**.
+- **Show me around**: a short tour from the welcome guide (or search: "tour") that spotlights the drawing tools,
+  the chart tools, the period bar, the Details column and the IN / US switch, skipping any not on screen.
+- **IN / US switch**: the Market switch in the top bar (with each market's open or closed status) chooses the market for the whole site: the chart goes back
   to the stock you last viewed in that market (the first time, the top of that market's watchlist), and Markets and
   Portfolio show that market. Opening a stock from the
   other market switches with it.

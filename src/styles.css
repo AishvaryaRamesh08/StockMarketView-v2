@@ -17,6 +17,7 @@
   /* Filled buttons and tabs with white text: dark enough for 4.5:1 contrast. */
   --accent-fill: #3d6be0;
   --accent-soft: rgba(91, 140, 255, 0.14);
+  --accent-text: #7aa2ff;
   --grid: rgba(154, 164, 181, 0.07);
   --crosshair: rgba(154, 164, 181, 0.45);
 
@@ -51,6 +52,7 @@
   --accent: #2f6bff;
   --accent-fill: #2a5fe6;
   --accent-soft: rgba(47, 107, 255, 0.12);
+  --accent-text: #1f55d6;
   --grid: rgba(20, 25, 34, 0.06);
   --crosshair: rgba(20, 25, 34, 0.4);
 
@@ -5622,4 +5624,668 @@ button.pt-row:hover {
   color: var(--accent);
   border-color: color-mix(in srgb, var(--accent) 45%, transparent);
   background: var(--surface-1);
+}
+
+/* ================================================================ Chart-first layout
+   TradingView-style: one slim row above the chart, period and interval in a bar under it, and
+   everything else (price, numbers, similar stocks, pattern record, what-if) in the Details column. */
+.actions-row {
+  flex-wrap: nowrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.actions-row .tools {
+  gap: 6px;
+  min-width: 0;
+}
+
+.actions-spacer {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.actions-row > *:not(.actions-spacer),
+.actions-row .tools > * {
+  flex: none;
+}
+
+@container workspace (max-width: 900px) {
+  .actions-row .label-long {
+    display: none;
+  }
+
+  .actions-row .label-short {
+    display: inline;
+  }
+}
+
+.actions-row .focus-btn {
+  margin-left: 0;
+}
+
+/* The stock in view: ticker, price, today's change. Opens search, like a symbol box. */
+.symbol-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  height: 34px;
+  padding: 0 12px 0 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-1);
+  color: var(--text-1);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.symbol-chip:hover {
+  border-color: color-mix(in srgb, var(--accent) 50%, var(--border));
+}
+
+.symbol-chip svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--text-3);
+  stroke-width: 2;
+}
+
+.symbol-chip b {
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.symbol-chip .up {
+  color: var(--up);
+}
+
+.symbol-chip .down {
+  color: var(--down);
+}
+
+/* Labels stay on the chart tools until the row really runs out of room. */
+.actions-row .tools .btn-label,
+.layout-toggle .btn-label {
+  display: inline;
+}
+
+.layout-toggle {
+  display: inline-flex;
+}
+
+.layout-toggle button {
+  width: auto;
+  height: 26px;
+  gap: 6px;
+  padding: 0 9px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+
+.layout-toggle button svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* Replay and Compare get a tint of their own so they read as features, not chrome. */
+.tool-btn.replay-btn:not(.pressed) {
+  color: var(--warn);
+  border-color: color-mix(in srgb, var(--warn) 40%, transparent);
+  background: color-mix(in srgb, var(--warn) 9%, var(--surface-1));
+}
+
+.tool-btn.compare-btn:not(:disabled) {
+  color: var(--accent-text);
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface-1));
+}
+
+.tool-btn.replay-btn svg {
+  fill: currentColor;
+  stroke: none;
+}
+
+@container workspace (max-width: 1000px) {
+  .actions-row .tools .layout-toggle .btn-label {
+    display: none;
+  }
+
+  .actions-row .layout-toggle button {
+    width: 32px;
+    padding: 0;
+  }
+}
+
+@container workspace (max-width: 740px) {
+  .actions-row .tools .btn-label {
+    display: none;
+  }
+
+  .actions-row .tool-btn {
+    padding: 0 9px;
+  }
+}
+
+@container workspace (max-width: 520px) {
+  .actions-row {
+    flex-wrap: wrap;
+  }
+
+  .actions-row .actions-spacer {
+    display: none;
+  }
+
+  .actions-row .trade-btn {
+    margin-left: auto;
+  }
+
+  .actions-row .chart-actions.row {
+    order: 3;
+    flex: 1 1 100%;
+  }
+}
+
+/* The bar under the chart: period chips, candle interval, image and share. */
+.chart-footbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin-top: 2px;
+}
+
+.chart-footbar .period-chips {
+  flex: 0 1 auto;
+}
+
+.chart-footbar .interval-select {
+  align-self: stretch;
+  flex: none;
+}
+
+.chart-footbar .share-tools {
+  display: flex;
+  gap: 6px;
+  flex: none;
+}
+
+.chart-footbar .share-tools .tool-btn {
+  height: 32px;
+  padding: 0 10px;
+  color: var(--accent-text);
+}
+
+.chart-footbar .share-tools .btn-label {
+  display: inline;
+}
+
+.chart-footbar .export-menu {
+  top: auto;
+  bottom: calc(100% + 6px);
+  right: 0;
+  left: auto;
+}
+
+@container workspace (max-width: 700px) {
+  .chart-footbar .share-tools .btn-label {
+    display: none;
+  }
+}
+
+@container workspace (max-width: 520px) {
+  .chart-footbar {
+    flex-wrap: wrap;
+  }
+
+  .chart-footbar .period-chips {
+    flex: 1 1 100%;
+    order: 0;
+  }
+
+  .chart-footbar .interval-select,
+  .chart-footbar .actions-spacer {
+    order: 1;
+  }
+
+  .chart-footbar .share-tools {
+    order: 2;
+  }
+}
+
+/* ------------------------------------------------------------- drawing tools, labelled
+   Every tool carries a one-word caption and a quick tooltip with its shortcut; the rail is
+   tinted so it reads as a toolbar at first glance. */
+.chart-panel.has-rail .chart-stage {
+  left: 54px;
+}
+
+.chart-actions.rail {
+  width: 54px;
+  gap: 2px;
+  padding: 8px 0;
+  overflow-y: auto;
+  overflow-x: visible;
+  scrollbar-width: none;
+}
+
+.chart-actions.rail::before {
+  content: none;
+}
+
+.draw-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent-text);
+  white-space: nowrap;
+}
+
+.draw-label svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+.chart-actions.rail .draw-label {
+  flex-direction: column;
+  gap: 2px;
+  padding: 2px 0 6px;
+  font-size: 10.5px;
+}
+
+.chart-actions.rail .draw-tools {
+  gap: 2px;
+  align-items: center;
+}
+
+.chart-actions.rail .draw-tools .icon-btn {
+  position: relative;
+  width: 46px;
+  height: 30px;
+}
+
+.chart-actions.rail .draw-tools .icon-btn:has(.tool-caption) {
+  height: 44px;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tool-caption {
+  display: none;
+}
+
+.chart-actions.rail .tool-caption {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+  color: inherit;
+}
+
+.chart-actions.rail .draw-tools .icon-btn:not(:disabled) {
+  color: var(--accent-text);
+}
+
+.chart-actions.rail .draw-tools .icon-btn.pressed {
+  color: #fff;
+}
+
+.chart-actions.rail .draw-tools .divider {
+  width: 26px;
+}
+
+.chart-actions.rail .text-btn {
+  width: 46px;
+  font-size: 11px;
+  color: var(--accent-text);
+}
+
+/* Quick tooltip beside each rail button (the native title takes a second and looks like an error). */
+.chart-actions.rail [data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: calc(100% + 8px);
+  top: 50%;
+  z-index: 6;
+  transform: translateY(-50%);
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: var(--surface-3);
+  border: 1px solid var(--border-strong);
+  color: var(--text-1);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.1s ease-out;
+}
+
+.chart-actions.rail [data-tip]:hover::after,
+.chart-actions.rail [data-tip]:focus-visible::after {
+  opacity: 1;
+  transition-delay: 0.15s;
+}
+
+.chart-actions.rail {
+  overflow: visible;
+}
+
+.chart-actions.rail .tool-hint {
+  left: calc(100% + 12px);
+  top: auto;
+  bottom: 12px;
+}
+
+/* Phones: the same tools as a tinted, labelled row above the chart. */
+.chart-actions.row .draw-tools {
+  background: var(--accent-soft);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  border-radius: var(--radius-sm);
+  padding: 2px 4px;
+  align-items: center;
+}
+
+.chart-actions.row .draw-label {
+  padding: 0 6px 0 4px;
+}
+
+.chart-actions.row .draw-tools .icon-btn:not(:disabled) {
+  color: var(--accent-text);
+}
+
+.chart-actions.row .draw-tools .icon-btn.pressed {
+  background: var(--accent-fill);
+  color: #fff;
+}
+
+/* ------------------------------------------------------------- IN / US switch
+   One control with a caption, so it reads as a switch rather than two status badges. */
+.market-switch-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-1);
+}
+
+.market-switch-label {
+  padding: 0 6px 0 9px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.market-switch-group .status-pill.market-switch {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+}
+
+.market-switch-group .status-pill.market-switch.selected {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent) inset;
+}
+
+.market-switch-group .status-pill.market-switch:hover:not(.selected) {
+  background: var(--surface-2);
+}
+
+@media (max-width: 1439px) {
+  .market-switch-label {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------------------- Details column
+   The price block, the numbers, and the sections that used to sit below the chart. */
+.details-panel .quote-header,
+.details-panel .quote-header.compact {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'title'
+    'price';
+  gap: 6px;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: none;
+}
+
+.details-panel .quote-title {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+.details-panel {
+  overflow-x: hidden;
+}
+
+.details-panel > * {
+  min-width: 0;
+}
+
+.details-panel .quote-title h1 {
+  flex: 0 1 auto;
+  max-width: calc(100% - 40px);
+  font-size: 17px;
+  white-space: normal;
+}
+
+.details-panel .quote-meta {
+  flex-basis: 100%;
+}
+
+.details-panel .quote-price-row {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+
+.details-panel .quote-price {
+  font-size: 26px;
+}
+
+.details-more {
+  /* Named like the chart area, so the sections' existing narrow-width rules apply in this column. */
+  container-type: inline-size;
+  container-name: workspace;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+.details-more .card,
+.details-more .similar {
+  padding: 0;
+  margin: 0;
+  border: none;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.details-more .card h2,
+.details-more .similar h2 {
+  font-size: 13.5px;
+  line-height: 1.3;
+}
+
+.details-more > * + * {
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+
+/* ------------------------------------------------------------- welcome + tour */
+.welcome-buttons {
+  display: flex;
+  gap: 8px;
+  flex: none;
+}
+
+@media (max-width: 520px) {
+  .welcome-view-text {
+    display: block;
+    -webkit-line-clamp: unset;
+    overflow: visible;
+  }
+}
+
+.btn.ghost {
+  background: none;
+  border-color: transparent;
+  color: var(--text-2);
+}
+
+.tour {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+}
+
+.tour-backdrop {
+  position: absolute;
+  inset: 0;
+}
+
+.tour-spot {
+  position: fixed;
+  border-radius: 10px;
+  box-shadow:
+    0 0 0 2px var(--accent),
+    0 0 0 9999px rgba(4, 7, 14, 0.58);
+  pointer-events: none;
+  transition:
+    left 0.22s ease-out,
+    top 0.22s ease-out,
+    width 0.22s ease-out,
+    height 0.22s ease-out;
+}
+
+.tour-bubble {
+  position: fixed;
+  padding: 14px 16px 12px;
+  border-radius: 12px;
+  background: var(--surface-1);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  outline: none;
+}
+
+.tour-bubble h2 {
+  margin: 0 0 6px;
+  font-size: 15.5px;
+}
+
+.tour-bubble p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+.tour-bubble .tour-count {
+  margin-bottom: 4px;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent-text);
+}
+
+.tour-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.tour-spacer {
+  flex: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tour-spot {
+    transition: none;
+  }
+}
+
+/* The rail stays down to a phone-width chart (it costs width, the row would cost height). */
+@container workspace (min-width: 521px) {
+  .chart-actions.rail {
+    display: flex;
+  }
+
+  .chart-actions.row {
+    display: none;
+  }
+
+  .chart-panel.has-rail .chart-stage {
+    left: 54px;
+  }
+}
+
+@container workspace (max-width: 520px) {
+  .chart-actions.rail {
+    display: none;
+  }
+
+  .chart-actions.row {
+    display: flex;
+  }
+
+  .chart-panel.has-rail .chart-stage {
+    left: 0;
+  }
+}
+
+/* A narrow chart column: the symbol box keeps the ticker and today's change, the price is on the axis. */
+@container workspace (max-width: 680px) {
+  .symbol-chip .sym-price {
+    display: none;
+  }
+}
+
+/* Short charts (a small laptop without the Details column): icons only in the rail, so Undo,
+   Redo and Delete stay inside the chart. The tooltips still name each tool. */
+@media (max-width: 1279px) and (max-height: 860px) {
+  .chart-actions.rail .tool-caption {
+    display: none;
+  }
+
+  .chart-actions.rail .draw-tools .icon-btn:has(.tool-caption) {
+    height: 32px;
+  }
+}
+
+@media (max-width: 520px) {
+  .welcome-foot {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .welcome-buttons .btn {
+    flex: 1;
+  }
 }

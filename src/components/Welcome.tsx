@@ -3,6 +3,8 @@ import { useEffect, useRef } from 'react';
 interface Props {
   onClose: () => void;
   onGo: (view: 'markets' | 'chart' | 'portfolio') => void;
+  /** Closes the guide and starts the "Show me around" tour on the chart. */
+  onTour: () => void;
   searchKey: string;
 }
 
@@ -10,7 +12,7 @@ const VIEWS = [
   {
     id: 'chart' as const,
     title: 'Chart',
-    text: 'Live candles, indicators, pattern markers, drawing tools and a plain-English summary.',
+    text: 'Live candles, indicators, drawing tools, and the numbers in plain English.',
     icon: <path d="M3 15l4-5 3 3 7-8M3 18h14" />,
   },
   {
@@ -27,24 +29,22 @@ const VIEWS = [
   },
 ];
 
+// Four things, not a manual: the tour shows where each one lives.
 const FEATURES: Array<[string, string]> = [
   ['Search', 'any NSE, BSE or US stock'],
-  ['IN / US', '(top right) switches the whole site between India and the US'],
-  ['Hover or tap', 'anything underlined or marked ? for an explanation'],
-  ['Compare', 'stocks and indices on one chart (e.g. Reliance vs NIFTY 50), as % change or % of each one’s high'],
-  ['Four timeframes', '(the grid button) 15-minute, hourly, daily and weekly charts together'],
-  ['Star', 'stocks to keep them in your watchlist'],
-  ['Draw, save, share', 'trend lines, chart images and links'],
+  ['Draw', 'trend lines, levels and notes with the blue Draw tools beside the chart'],
+  ['Compare', 'stocks and indices on one chart, or see four timeframes at once'],
   ['Replay', 'past markets candle by candle and practise trading'],
-  ['Below each chart', 'how each pattern did on that stock, and a SIP calculator'],
 ];
+
+const coarse = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
 
 /**
  * The welcome guide: opens on the first visit, and from the ? button later. Compact on desktop;
  * on a phone it is a bottom sheet that leaves the top of the page in view. Choosing Markets or
  * Portfolio goes there; anything else stays on the chart.
  */
-export function Welcome({ onClose, onGo, searchKey }: Props) {
+export function Welcome({ onClose, onGo, onTour, searchKey }: Props) {
   const dialog = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -93,7 +93,7 @@ export function Welcome({ onClose, onGo, searchKey }: Props) {
         <ul className="welcome-features">
           {FEATURES.map(([k, v]) => (
             <li key={k}>
-              <b>{k}</b> {k === 'Search' ? <span className="welcome-key">({searchKey}) </span> : null}
+              <b>{k}</b> {k === 'Search' && !coarse ? <span className="welcome-key">({searchKey}) </span> : null}
               {v}
             </li>
           ))}
@@ -101,9 +101,14 @@ export function Welcome({ onClose, onGo, searchKey }: Props) {
 
         <div className="welcome-foot">
           <span>For learning only. Nothing here is investment advice.</span>
-          <button className="btn primary" onClick={onClose}>
-            Start with the chart
-          </button>
+          <span className="welcome-buttons">
+            <button className="btn" onClick={onClose}>
+              Just explore
+            </button>
+            <button className="btn primary" onClick={onTour}>
+              Show me around
+            </button>
+          </span>
         </div>
       </div>
     </div>
