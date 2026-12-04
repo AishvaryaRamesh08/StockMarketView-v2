@@ -44,7 +44,7 @@ const TOOL_HINT: Record<DrawTool, string> = {
 };
 
 /** Drawing tools, undo/redo, image export and share: a row above the chart, or a rail beside it. */
-export function ChartActions(p: Props) {
+export function DrawingTools(p: Props) {
   const [confirmClear, setConfirmClear] = useState(false);
 
   return (

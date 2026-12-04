@@ -48,6 +48,7 @@ export function WatchlistPanel({ wl, quotes, patterns, current, onSelect, onAdd,
 
   return (
     <aside className="watchlist" aria-label="Watchlist">
+      <h2 className="wl-title">Watchlist</h2>
       <div className="wl-head">
         {editing ? (
           <input className="wl-name-input" autoFocus value={name} onChange={(e) => setName(e.target.value)} onBlur={finishRename} onKeyDown={(e) => e.key === 'Enter' && finishRename()} aria-label="Watchlist name" />

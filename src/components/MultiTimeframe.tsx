@@ -8,7 +8,7 @@ import type { OverlayId } from '../lib/overlays.ts';
 import { PriceChart } from './PriceChart.tsx';
 
 import type { Frame } from '../lib/frames.ts';
-import { INTERVAL_NAMES } from './ChartToolbar.tsx';
+import { INTERVAL_NAMES } from './RangeControls.tsx';
 export { DEFAULT_FRAMES, type Frame } from '../lib/frames.ts';
 
 /**

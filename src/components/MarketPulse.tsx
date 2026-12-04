@@ -8,7 +8,7 @@ import { breadth, topMovers } from '../lib/pulse.ts';
 import type { MarketId } from '../lib/types.ts';
 import { buildMatchers, matchStocks } from '../lib/newsMatch.ts';
 import { InfoTip } from './InfoTip.tsx';
-import { MarketStatusPill } from './MarketStatusPills.tsx';
+import { MarketStatusPill } from './MarketStatusPill.tsx';
 import { PatternsFeed } from './PatternsFeed.tsx';
 import { Sparkline } from './Sparkline.tsx';
 

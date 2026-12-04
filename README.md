@@ -5,18 +5,18 @@ Free live stock charts for India (NSE, BSE) and the US (NYSE, NASDAQ). No sign-u
 **Live site: https://stockmarketview.aishvaryaramesh.workers.dev**
 
 This is a rebuild of [StockMarketView v1](https://github.com/AishvaryaRamesh08/StockMarketView) (2021, Python Dash + Plotly + TA-Lib),
-which I wrote by hand during my undergrad degree. v2 was built with AI-assisted development (Claude Code); the
+which I wrote by hand during my undergrad degree. v2 was built with AI-assisted development; the
 [comparison below](#v1-vs-v2) shows what changed.
 
 ## About the developer
 
-Built by **Aishvarya Ramesh**.
+Built by **Aishvarya Ramesh**: MS MIS at Texas A&M, previously Senior Software Engineer, Data Engineering at Wells Fargo.
 
 - Portfolio: https://aishvaryaramesh08.github.io/
 - LinkedIn: https://www.linkedin.com/in/aishvarya-ramesh/
 - Project code: https://github.com/AishvaryaRamesh08/StockMarketView-v2
 
-On the site, the GitHub button in the top bar opens the same links.
+On the site, the GitHub button in the top bar opens "Meet the developer" with the same links.
 
 ## Status
 
@@ -59,7 +59,7 @@ across runs, depending on which data arrived first. v1's original Heroku address
 | Page weight (cold load) | 7.3 MB | 0.2 MB | 0.2–0.3 MB |
 | Requests every minute while a market is open | 2 full re-renders of each chart (about 25 KB each for one year of daily candles); the server re-downloads the whole history from Yahoo for every visitor | about 2.5 small requests (one batched quote request every 30 s, gainers and losers every 2 minutes), shared through an edge cache | about 4 small requests (the newest candles and one batched quote request, every 30 s), shared through a 20-second edge cache |
 | Hosting | Heroku (paid since 2022) | Cloudflare Workers free plan | |
-| Code | 1,085 lines of Python in two files | 16,379 lines of TypeScript and CSS, plus 1,540 lines of tests (185 tests) | |
+| Code | 1,085 lines of Python in two files | 20,754 lines of TypeScript and CSS, plus 1,857 lines of tests (219 tests) | |
 
 ### Features
 
@@ -114,11 +114,13 @@ against TA-Lib ([results](scripts/talib-check/README.md)).
 - **Multi-timeframe** (optional; the single chart is the default): four charts of the same stock in a 2×2 grid,
   15-minute, hourly, daily and weekly by default, each changeable, with synced crosshairs.
 - **Chart-first layout** (like TradingView): on a wide screen one toolbar above the chart (stock search box, period,
-  candle interval, Indicators, Compare, Replay, 1 / 4 charts, Image, Share, Details, Paper trade, full screen); on
+  candle interval, Indicators, Compare, Replay, 1 / 4 charts, Image, Share, Paper trade, full screen); on
   narrower screens two bars, each with one job. The toolbar never wraps: buttons keep their size and a long company
   name shortens with "…". The stock's name, code, exchange, price, change and market status are drawn on the chart
   itself, top left, above the OHLC legend.
-- **Details column**: on wide screens (1280 px and up) the name and price, the plain-English summary, day range,
+- **Details column**: on wide screens (1280 px and up) the watchlist sits at the top of the column (as on
+  TradingView), giving the chart the left sidebar's width. Drag the column's left edge to make it wider (up to
+  640 px or half the window; double-click to reset); the width is remembered. Below the watchlist come the name and price, the plain-English summary, day range,
   volume, 52-week range, market cap, P/E, similar stocks, the pattern track record and the what-if calculator sit in
   a column to the right of the chart, sharing it with Trade and Ask AI, so the chart gets the rest of the window.
   The Details tab is always beside Trade and Ask AI; below 1280 px it opens as a panel over the page (a bottom
@@ -194,7 +196,11 @@ against TA-Lib ([results](scripts/talib-check/README.md)).
 - **Appearance**: dark and light themes, plus a colour-blind-friendly blue/orange palette for up/down. Colour carries
   meaning: one solid blue button per page (the main action), blue tints for tools, amber for Replay, violet for
   Ask AI, green and red for gains and losses; text meets WCAG AA contrast in both themes.
-- **Developer card**: the GitHub button in the top bar opens a small "Developed by" card with links to the developer's portfolio, LinkedIn and this project's code; the footer links the portfolio and the code.
+- **Meet the developer**: the GitHub button in the top bar opens a dialog with the developer's name and role and
+  links to the portfolio, LinkedIn and this project's code; the footer has the same three links as icons.
+- **One button for the side panel**: the watchlist button at the right of the top bar opens the Details panel with
+  the watchlist at the top (on Markets and Portfolio it shows or hides the watchlist); Ask AI and Paper trade open
+  their own tabs in the same panel.
 - **Command palette** (Cmd/Ctrl+K): search stocks, or type a command such as "light theme", "show RSI" or "go to markets".
 - **Starts on the chart, remembers your setup**: every visit opens the Chart tab with your last stock, timeframe,
   indicators, layout and appearance. A first-time visitor can choose Markets or Portfolio from the welcome guide instead.
@@ -255,8 +261,11 @@ worker/index.ts           Cloudflare Worker entry: /api/* to the data API, every
 src/lib/                  Indicators, patterns, key levels, summary, market hours, period/interval rules,
                           candle merging, search, formatting (all with tests)
 src/data/holidays.ts      NSE/BSE and NYSE/NASDAQ holiday calendars; update yearly
-src/hooks/                Live chart, batched quotes, visibility-aware polling
-src/components/           Chart, quote header, chips, market status, index strip, search palette
+src/hooks/                Live chart, batched quotes, visibility-aware polling, watchlists, paper trading, chat
+src/components/           Chart (PriceChart, DrawingTools, RangeControls), side panel (StockDetails,
+                          TradePanel, ChatPanel, WatchlistPanel, SideResizer), Markets, Portfolio, market
+                          ticker (IndexStrip), search palette, welcome guide and tour, DeveloperCard
+src/styles.css            All styles; colours are tokens at the top, with light and colour-blind variants
 scripts/build-symbols.mjs Rebuilds the search index from NSE's and NASDAQ Trader's official lists
 ```
 

@@ -170,6 +170,14 @@ function publish(group: string, from: object, t: number | null) {
 
 /* -------------------------------------------------------------------------------- */
 
+/**
+ * Price axis format. The bottom of the price pane is left free for the volume bars, so on a long
+ * chart that starts near zero the axis would print negative prices there; they are left blank.
+ */
+function axisPriceFormat(digits: number) {
+  return { type: 'custom' as const, minMove: 1 / 10 ** digits, formatter: (v: number) => (v < 0 ? '' : v.toFixed(digits)) };
+}
+
 const LEVEL_STYLE: Record<Level['kind'], { color: string; style: LineStyle; title: string }> = {
   high52: { color: '#9aa4b5', style: LineStyle.Dotted, title: '52W high' },
   low52: { color: '#9aa4b5', style: LineStyle.Dotted, title: '52W low' },
@@ -504,7 +512,7 @@ function PriceChartImpl({
 
   /* ---------------------------- instrument format ---------------------------- */
   useEffect(() => {
-    const fmtOpts = { type: 'price' as const, precision: digits, minMove: 1 / 10 ** digits };
+    const fmtOpts = axisPriceFormat(digits);
     // (The "% of high" compare scale sets its own axis format.)
     if (pctKRef.current === 1) candleRef.current?.applyOptions({ priceFormat: fmtOpts });
     chartRef.current?.applyOptions({ timeScale: { timeVisible: intraday, secondsVisible: false } });
@@ -768,7 +776,7 @@ function PriceChartImpl({
     // % change: Percentage mode rebases every series to its first visible value, a fair comparison.
     candle.priceScale().applyOptions({ mode: compare.length && !byMax ? PriceScaleMode.Percentage : PriceScaleMode.Normal });
     const d = fmt.current.digits;
-    candle.applyOptions({ priceFormat: byMax ? { type: 'custom', minMove: 0.1, formatter: pct } : { type: 'price', precision: d, minMove: 1 / 10 ** d } });
+    candle.applyOptions({ priceFormat: byMax ? { type: 'custom', minMove: 0.1, formatter: pct } : axisPriceFormat(d) });
     renderLegend(undefined);
   }, [compare, compareScale, pctK]);
 

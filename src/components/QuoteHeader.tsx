@@ -4,7 +4,7 @@ import { digitsFor, formatAgo, formatChange, formatLocalTime, formatMarketCap, f
 import { marketOf, marketStatus } from '../lib/markets.ts';
 import type { Profile, Quote } from '../lib/types.ts';
 import { InfoTip } from './InfoTip.tsx';
-import { MarketStatusPill } from './MarketStatusPills.tsx';
+import { MarketStatusPill } from './MarketStatusPill.tsx';
 import { useScrollFade } from '../hooks/useScrollFade.ts';
 
 interface Props {

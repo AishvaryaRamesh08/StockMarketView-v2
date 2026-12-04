@@ -1,13 +1,14 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { AppearanceMenu } from './components/AppearanceMenu.tsx';
-import { ChartActions, ChartShare, TOOL_KEYS, TextNoteInput } from './components/ChartActions.tsx';
+import { DrawingTools, ChartShare, TOOL_KEYS, TextNoteInput } from './components/DrawingTools.tsx';
 import { Tour, type TourStep } from './components/Tour.tsx';
-import { DeveloperCard, REPO_URL } from './components/DeveloperCard.tsx';
+import { DeveloperCard, GithubIcon, GlobeIcon, LINKEDIN_URL, LinkedInIcon, PORTFOLIO_URL, REPO_URL } from './components/DeveloperCard.tsx';
+import { SIDE_DEFAULT, SIDE_MAX, SIDE_MIN, SideResizer } from './components/SideResizer.tsx';
 import { summarize } from './lib/summary.ts';
 import { StockDetails } from './components/StockDetails.tsx';
 import { WIDE_QUERY, useMediaQuery } from './hooks/useMediaQuery.ts';
 import type { TextRequest } from './components/drawingController.ts';
-import { INTERVAL_NAMES, IntervalSelect, PeriodChips } from './components/ChartToolbar.tsx';
+import { INTERVAL_NAMES, IntervalSelect, PeriodChips } from './components/RangeControls.tsx';
 import { Freshness } from './components/QuoteHeader.tsx';
 import { IndexStrip, STRIP_EXTRAS, STRIP_INDICES } from './components/IndexStrip.tsx';
 import { InfoTip } from './components/InfoTip.tsx';
@@ -16,7 +17,7 @@ import { TradePanel } from './components/TradePanel.tsx';
 import { useChat } from './hooks/useChat.ts';
 import { useChatTools } from './hooks/useChatTools.ts';
 import type { CompareScale, TradeLine, TradeMark } from './components/PriceChart.tsx';
-import { MarketStatusPill } from './components/MarketStatusPills.tsx';
+import { MarketStatusPill } from './components/MarketStatusPill.tsx';
 import { DEFAULT_FRAMES, upgradeFrames, type Frame } from './lib/frames.ts';
 
 // Loaded on demand, so the Markets landing page doesn't download the chart library or panels it doesn't show.
@@ -85,12 +86,12 @@ interface Prefs {
   tradeOpen: boolean;
   /** Which tab the side panel shows. */
   sideTab: 'trade' | 'chat';
-  /** "At a glance" summary expanded under the quote header. */
-  glance: boolean;
   /** On wide screens, keep the stock's numbers in a Details column on the right of the chart. */
   details: boolean;
   /** Chart height the user dragged to; null fills the window. */
   chartHeight: number | null;
+  /** Side panel width the user dragged to (wide screens); null is the default. */
+  sideWidth: number | null;
 }
 
 const PREFS_KEY = 'smv.chart';
@@ -123,9 +124,9 @@ const DEFAULT_PREFS: Prefs = {
   lastSymbol: {},
   tradeOpen: false,
   sideTab: 'trade',
-  glance: false,
   details: true,
   chartHeight: null,
+  sideWidth: null,
 };
 
 /** Accepts prefs saved by older versions (Phase 1 saved only symbol/period/interval). */
@@ -142,10 +143,10 @@ function loadPrefs(): Prefs {
   if (typeof raw.sidebar === 'boolean') p.sidebar = raw.sidebar;
   // The last-used tab is deliberately not restored: returning visitors also start on the chart.
   if (typeof raw.tradeOpen === 'boolean') p.tradeOpen = raw.tradeOpen;
-  if (typeof raw.glance === 'boolean') p.glance = raw.glance;
   if (typeof raw.details === 'boolean') p.details = raw.details;
   if (raw.compareScale === 'max' || raw.compareScale === 'change') p.compareScale = raw.compareScale;
   if (typeof raw.chartHeight === 'number' && Number.isFinite(raw.chartHeight)) p.chartHeight = Math.min(CHART_MAX, Math.max(CHART_MIN, Math.round(raw.chartHeight)));
+  if (typeof raw.sideWidth === 'number' && Number.isFinite(raw.sideWidth)) p.sideWidth = Math.min(SIDE_MAX, Math.max(SIDE_MIN, Math.round(raw.sideWidth)));
   if (raw.sideTab === 'trade' || raw.sideTab === 'chat') p.sideTab = raw.sideTab;
   if (raw.lastSymbol && typeof raw.lastSymbol === 'object') {
     const ls = raw.lastSymbol as Record<string, unknown>;
@@ -604,6 +605,9 @@ export function App() {
     update({ tradeOpen: false });
   };
   const sideVisible = tradeVisible || detailsShown;
+  // Wide chart page with the Details column: the watchlist moves into that column (as on
+  // TradingView), so the chart gets the left sidebar's 300px.
+  const showLeftWatchlist = prefs.sidebar && !focusMode && !detailsOn;
   const sideActive: 'details' | 'trade' | 'chat' = tradeVisible ? sideTab : 'details';
   const replayTrades = useMemo<TradeMark[]>(() => (replay ? replay.account.trades.map((t) => ({ t: t.t, side: t.side, qty: t.qty })) : []), [replay?.account.trades]);
   const replayLines = useMemo<TradeLine[]>(() => (replay && replay.account.qty ? [{ price: replay.account.avg, title: `Avg cost (${replay.account.qty})`, kind: 'avg' }] : []), [replay?.account.qty, replay?.account.avg]);
@@ -639,14 +643,25 @@ export function App() {
 
   const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
-  const panel = (onClose?: () => void) => (
-    <WatchlistPanel wl={wl} quotes={quotes} patterns={badges} current={symbol} onSelect={selectSymbol} onAdd={() => setSearch('watchlist')} onClose={onClose} />
+  const panel = (onClose?: () => void, onPicked?: () => void) => (
+    <WatchlistPanel
+      wl={wl}
+      quotes={quotes}
+      patterns={badges}
+      current={symbol}
+      onSelect={(s) => {
+        selectSymbol(s);
+        onPicked?.();
+      }}
+      onAdd={() => setSearch('watchlist')}
+      onClose={onClose}
+    />
   );
 
   // Drawing tools: a slim rail down the chart's left edge (a row above it on phones, via CSS).
   const showDrawTools = layout === 'single' && chart.status !== 'error' && !replay;
   const drawTools = (variant: 'row' | 'rail') => (
-              <ChartActions
+              <DrawingTools
                 variant={variant}
                 tool={tool}
                 onTool={(t) => {
@@ -730,16 +745,6 @@ export function App() {
         Skip to {prefs.view === 'chart' ? 'chart' : 'content'}
       </a>
       <header className="topbar">
-        <button
-          className="icon-btn sidebar-toggle"
-          onClick={() => (isNarrow() ? setSheetOpen((o) => !o) : update((p) => ({ sidebar: !p.sidebar })))}
-          aria-label="Toggle watchlist"
-          title="Watchlist"
-        >
-          <svg viewBox="0 0 16 16" aria-hidden>
-            <path d="M2 4h12M2 8h12M2 12h12" />
-          </svg>
-        </button>
         <a className="brand" href="/" onClick={(e) => e.preventDefault()} aria-label="StockMarketView">
           <svg viewBox="0 0 32 32" aria-hidden>
             <rect x="5" y="12" width="4" height="12" rx="1" />
@@ -804,13 +809,39 @@ export function App() {
             <MarketStatusPill market="IN" selected={prefs.market === 'IN'} onSelect={() => chooseMarket('IN')} />
             <MarketStatusPill market="US" selected={prefs.market === 'US'} onSelect={() => chooseMarket('US')} />
           </div>
+          <button
+            className="icon-btn sidebar-toggle"
+            onClick={() => {
+              // The one button for the side panel. On the chart page it opens Details, with the
+              // watchlist at the top (a column on wide screens, a panel over the page otherwise);
+              // on Markets and Portfolio it shows or hides the watchlist.
+              if (prefs.view === 'chart' && !focusMode && !replay) {
+                if (detailsShown) {
+                  if (wide) update({ details: false });
+                  else closeSide();
+                } else if (wide) update({ details: true, tradeOpen: false });
+                else {
+                  setDetailsSheet(true);
+                  update({ tradeOpen: false });
+                }
+              } else if (isNarrow()) setSheetOpen((o) => !o);
+              else update((p) => ({ sidebar: !p.sidebar }));
+            }}
+            aria-pressed={detailsShown}
+            aria-label="Watchlist and details"
+            title="Watchlist and details"
+          >
+            <svg viewBox="0 0 16 16" aria-hidden>
+              <path d="M2.5 4h7M2.5 8h7M2.5 12h5M12.5 3.2l.9 1.8 2 .3-1.4 1.4.3 2-1.8-.9-1.8.9.3-2L9.6 5.3l2-.3z" />
+            </svg>
+          </button>
         </div>
       </header>
 
       {!focusMode && <IndexStrip quotes={quotes} active={symbol} onSelect={selectSymbol} />}
 
-      <div className={`body ${prefs.sidebar && !focusMode ? 'with-sidebar' : ''} ${sideVisible ? 'with-trade' : ''}`}>
-        {prefs.sidebar && !focusMode && <div className="sidebar-desktop">{panel()}</div>}
+      <div className={`body ${showLeftWatchlist ? 'with-sidebar' : ''} ${sideVisible ? 'with-trade' : ''}`} style={{ '--side-w': `${prefs.sideWidth ?? SIDE_DEFAULT}px` } as CSSProperties}>
+        {showLeftWatchlist && <div className="sidebar-desktop">{panel()}</div>}
 
         {prefs.view === 'markets' ? (
           <main className="workspace" id="content" tabIndex={-1}>
@@ -950,28 +981,6 @@ export function App() {
             {showDrawTools && drawTools('row')}
             <span className="tb-spacer b" />
             {layout === 'single' && !replay && chart.status !== 'error' && <ChartShare onDownload={onDownload} onCopyImage={onCopyImage} onShare={onShare} />}
-            {/* No Details column (narrow screens, or closed): the numbers are one click away. */}
-            {!replay && !focusMode && !detailsOn && (
-              <button
-                className={`tool-btn details-btn ${detailsShown ? 'pressed' : ''}`}
-                onClick={() => {
-                  if (wide) update({ details: true, tradeOpen: false });
-                  else if (detailsShown) closeSide();
-                  else {
-                    setDetailsSheet(true);
-                    update({ tradeOpen: false });
-                  }
-                }}
-                aria-pressed={detailsShown}
-                title="Key numbers, the plain-English summary and company details"
-              >
-                <svg viewBox="0 0 20 20" aria-hidden>
-                  <rect x="3.5" y="3.5" width="13" height="13" rx="2" />
-                  <path d="M7 8h6M7 11h6M7 14h4" />
-                </svg>
-                <span className="btn-label">Details</span>
-              </button>
-            )}
           </div>
 
 
@@ -1113,6 +1122,7 @@ export function App() {
 
         {sideVisible && (
           <div className="trade-dock" onMouseDown={(e) => e.target === e.currentTarget && closeSide()}>
+            {wide && <SideResizer width={prefs.sideWidth} onChange={(sideWidth) => update({ sideWidth })} />}
             <div className="side-panel" data-tour="side">
               <div className="side-tabs" role="tablist" aria-label="Side panel">
                 {detailsTab && (
@@ -1148,6 +1158,8 @@ export function App() {
                 </button>
               </div>
               {sideActive === 'details' ? (
+                <div className="details-split">
+                {(detailsOn || sheetOn) && <div className="details-watchlist">{panel(undefined, wide ? undefined : closeSide)}</div>}
                 <StockDetails
                   symbol={symbol}
                   quote={quote}
@@ -1161,6 +1173,7 @@ export function App() {
                 >
                   {detailsOn ? below : null}
                 </StockDetails>
+                </div>
               ) : sideActive === 'trade' ? (
                 <TradePanel
                   symbol={symbol}
@@ -1190,13 +1203,20 @@ export function App() {
         <footer className="footer">
           <p className="credit">
             Developed by{' '}
-            <a href="https://aishvaryaramesh08.github.io/" target="_blank" rel="noopener">
+            <a href={PORTFOLIO_URL} target="_blank" rel="noopener">
               Aishvarya Ramesh
             </a>
-            {' · '}
-            <a href={REPO_URL} target="_blank" rel="noopener">
-              Source code on GitHub
-            </a>
+            <span className="credit-links">
+              <a href={PORTFOLIO_URL} target="_blank" rel="noopener" aria-label="Portfolio" title="Portfolio">
+                <GlobeIcon />
+              </a>
+              <a href={LINKEDIN_URL} target="_blank" rel="noopener" aria-label="LinkedIn" title="LinkedIn">
+                <LinkedInIcon />
+              </a>
+              <a href={REPO_URL} target="_blank" rel="noopener" aria-label="Project code on GitHub" title="Project code on GitHub">
+                <GithubIcon />
+              </a>
+            </span>
           </p>
           Prices refresh every 30 seconds and may be delayed by the exchange. Nothing on this site is investment advice. Data: Yahoo Finance (unofficial). Chart times are exchange time.
         </footer>
