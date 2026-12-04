@@ -2,12 +2,12 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } fro
 import { AppearanceMenu } from './components/AppearanceMenu.tsx';
 import { ChartActions, ChartShare, TOOL_KEYS, TextNoteInput } from './components/ChartActions.tsx';
 import { Tour, type TourStep } from './components/Tour.tsx';
-import { ChartSummary, GlanceToggle } from './components/ChartSummary.tsx';
 import { summarize } from './lib/summary.ts';
 import { StockDetails } from './components/StockDetails.tsx';
 import { WIDE_QUERY, useMediaQuery } from './hooks/useMediaQuery.ts';
 import type { TextRequest } from './components/drawingController.ts';
-import { IntervalSelect, PeriodChips } from './components/ChartToolbar.tsx';
+import { INTERVAL_NAMES, IntervalSelect, PeriodChips } from './components/ChartToolbar.tsx';
+import { Freshness } from './components/QuoteHeader.tsx';
 import { IndexStrip, STRIP_INDICES } from './components/IndexStrip.tsx';
 import { InfoTip } from './components/InfoTip.tsx';
 import { MarketPulse } from './components/MarketPulse.tsx';
@@ -28,7 +28,6 @@ const WhatIf = lazy(() => import('./components/WhatIf.tsx').then((m) => ({ defau
 const ReplayBar = lazy(() => import('./components/ReplayBar.tsx').then((m) => ({ default: m.ReplayBar })));
 const Welcome = lazy(() => import('./components/Welcome.tsx').then((m) => ({ default: m.Welcome })));
 import { OverlayMenu } from './components/OverlayMenu.tsx';
-import { QuoteHeader } from './components/QuoteHeader.tsx';
 import { SearchPalette, rememberRecent, type PaletteAction, type SearchMode } from './components/SearchPalette.tsx';
 import { POPULAR } from './lib/search.ts';
 import { SimilarStocks } from './components/SimilarStocks.tsx';
@@ -50,7 +49,7 @@ import { useQuotes } from './hooks/useQuotes.ts';
 import { useWatchlists } from './hooks/useWatchlists.ts';
 import { chartPng, copyImage, downloadBlob } from './lib/chartImage.ts';
 import { encodeDrawings, newId, type DrawTool } from './lib/drawings.ts';
-import { digitsFor, formatPct, formatPrice } from './lib/format.ts';
+import { digitsFor, formatChange, formatPct, formatPrice } from './lib/format.ts';
 import { decodeLink, encodeLink, type LinkState } from './lib/shareUrl.ts';
 import { previousSession, supportResistance, type Level } from './lib/levels.ts';
 import { marketOf, sessionKeyFn } from './lib/markets.ts';
@@ -213,6 +212,8 @@ export function App() {
   const [welcome, setWelcome] = useState(() => !load('smv.welcomed', false, (v): v is boolean => typeof v === 'boolean'));
   const [attention, setAttention] = useState(false);
   const [touring, setTouring] = useState(false);
+  // Below 1280px there is no Details column; Details opens over the page like Trade does.
+  const [detailsSheet, setDetailsSheet] = useState(false);
   const startTourRef = useRef<() => void>(() => {});
   const closeWelcome = useCallback(() => {
     setWelcome(false);
@@ -589,7 +590,13 @@ export function App() {
   // above the chart to the name and price. Trade and Ask AI share that column as tabs.
   const wide = useMediaQuery(WIDE_QUERY);
   const detailsOn = wide && prefs.view === 'chart' && prefs.details && !focusMode && !replay;
-  const detailsShown = detailsOn && !tradeVisible;
+  const sheetOn = !wide && detailsSheet && prefs.view === 'chart' && !replay;
+  const detailsShown = (detailsOn || sheetOn) && !tradeVisible;
+  const detailsTab = detailsOn || (!wide && prefs.view === 'chart' && !replay);
+  const closeSide = () => {
+    setDetailsSheet(false);
+    update({ tradeOpen: false });
+  };
   const sideVisible = tradeVisible || detailsShown;
   const sideActive: 'details' | 'trade' | 'chat' = tradeVisible ? sideTab : 'details';
   const replayTrades = useMemo<TradeMark[]>(() => (replay ? replay.account.trades.map((t) => ({ t: t.t, side: t.side, qty: t.qty })) : []), [replay?.account.trades]);
@@ -621,8 +628,8 @@ export function App() {
 
   const glanceParts = useMemo(() => (chart.status === 'ready' ? summarize(chart.candles, interval, quote?.high52) : []), [chart.status, chart.candles, interval, quote?.high52]);
   useStickyPanels();
-  // Room below the chart: the resize grip and the period bar (about 44px), then the page gap.
-  useFillHeight(chartPanel, CHART_MIN, (focusMode ? 12 : 16) + 14 + 52, [prefs.view, layout, chart.status === 'error', focusMode, prefs.compare.length > 0, detailsOn], prefs.chartHeight);
+  // Room below the chart: the resize grip, then the page gap.
+  useFillHeight(chartPanel, CHART_MIN, (focusMode ? 8 : 6) + 12, [prefs.view, layout, chart.status === 'error', focusMode, prefs.compare.length > 0, detailsOn], prefs.chartHeight);
 
   const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
@@ -657,12 +664,28 @@ export function App() {
               />
   );
 
+  // Name, price and status drawn on the chart (top left), as on TradingView: no row of their own.
+  const quoteDigits = quote ? digitsFor(quote.priceHint, quote.price) : 2;
+  const chartHeading = quote ? (
+    <>
+      <span className="ch-name">{quote.name}</span>
+      <span className="ch-meta">
+        {symbol.replace(/\.(NS|BO)$/, '').replace(/^\^/, '')} · {quote.exchange || (marketOf(symbol) === 'IN' ? 'India' : 'US')} · {INTERVAL_NAMES[interval]}
+      </span>
+      <b className="ch-price num">{formatPrice(quote.price, quote.currency, quoteDigits)}</b>
+      <span className={`ch-change num ${quote.change == null ? '' : quote.change >= 0 ? 'up' : 'down'}`}>
+        {formatChange(quote.change, quote.currency, quoteDigits)} ({formatPct(quote.changePct)})
+      </span>
+      <Freshness symbol={symbol} lastUpdated={chart.lastUpdated} refreshError={chart.error && chart.status === 'ready' ? chart.error : null} quote={quote} />
+    </>
+  ) : null;
+
   // "Show me around": each step points at a control; ones not on screen at this width are skipped.
   const tourSteps: TourStep[] = [
     { target: '[data-tour="draw"]', title: 'Draw on the chart', text: 'Trend lines, price levels, boxes, Fibonacci and notes. They stay in this browser, and Share sends them with the link.' },
     { target: '[data-tour="draw-row"]', title: 'Draw on the chart', text: 'Trend lines, price levels, boxes, Fibonacci and notes. They stay in this browser, and Share sends them with the link.' },
     { target: '[data-tour="tools"]', title: 'Chart tools', text: 'Add indicators, compare with other stocks or the NIFTY 50, replay past candles to practise, or see four timeframes at once.' },
-    { target: '[data-tour="footbar"]', title: 'Period and candle size', text: 'Pick how far back to look (1 day to Max) and how long each candle is. Image and Share are here too.' },
+    { target: '[data-tour="footbar"]', title: 'Period and candle size', text: 'Pick how far back to look (1 day to Max) and how long each candle is.' },
     { target: '[data-tour="side"]', title: 'Details, Trade and Ask AI', text: 'Key numbers in plain English, how patterns did on this stock, similar stocks and a SIP calculator. Practise trading or ask the AI from the tabs.' },
     { target: '[data-tour="market"]', title: 'India or US', text: 'Switch the whole site between Indian and US stocks.' },
   ];
@@ -804,7 +827,7 @@ export function App() {
             </Suspense>
           </main>
         ) : (
-        <main className="workspace" id="content" tabIndex={-1}>
+        <main className="workspace chart-view" id="content" tabIndex={-1}>
           {replay && (
             <Suspense fallback={null}>
             <ReplayBar
@@ -817,54 +840,53 @@ export function App() {
             />
             </Suspense>
           )}
-          {!focusMode && !replay && !detailsOn && (
-            <>
-              <QuoteHeader
-                symbol={symbol}
-                quote={quote}
-                profile={profile}
-                loading={chart.status === 'loading'}
-                lastUpdated={chart.lastUpdated}
-                refreshError={chart.error && chart.status === 'ready' ? chart.error : null}
-                watched={watched}
-                watchlistName={wl.active.name}
-                onToggleWatch={() => wl.toggle(symbol)}
-                extra={
-                  <>
-                    <GlanceToggle parts={glanceParts} open={prefs.glance} onToggle={() => update((p) => ({ glance: !p.glance }))} />
-                    {wide && prefs.view === 'chart' && !replay && (
-                      <button className="glance-toggle" onClick={() => update({ details: true })} title="Move these numbers to a column on the right, leaving the chart area clean">
-                        Details panel ›
-                      </button>
-                    )}
-                  </>
-                }
-              />
-              {prefs.glance && <ChartSummary parts={glanceParts} />}
-            </>
-          )}
-
-
-          {layout === 'multi' && (
-            <div className="toolbar-row">
-              <div className="toolbar-hint">Each chart has its own period and interval. Move the crosshair on one to line up all four.</div>
-            </div>
-          )}
-
-          {/* One slim row above the chart (TradingView-style): the stock, the chart tools, then
-              Paper trade and full screen. Period and interval sit in the bar under the chart. */}
+          {/* The toolbar above the chart (TradingView-style). The stock's name, price and status are
+              drawn on the chart itself, top left, so they cost no row here. Wide: one bar. Narrower:
+              bar 1 = stock, period, interval, Trade; bar 2 = tools, Image, Share, Details. */}
           <div className={`actions-row ${replay ? 'replaying' : ''}`}>
-            {detailsOn && !focusMode && quote && (
-              <button className="symbol-chip" onClick={() => setSearch('chart')} title={`${quote.name}: search for another stock`}>
+            {!replay && (
+              <button className="symbol-box" onClick={() => setSearch('chart')} title="Search for another stock ('/')">
                 <svg viewBox="0 0 24 24" aria-hidden>
                   <circle cx="11" cy="11" r="7" />
                   <path d="m20 20-3.5-3.5" />
                 </svg>
                 <b>{symbol.replace(/\.(NS|BO)$/, '').replace(/^\^/, '')}</b>
-                <span className="num sym-price">{formatPrice(quote.price, quote.currency, digitsFor(quote.priceHint, quote.price), false)}</span>
-                <span className={`num ${quote.change == null ? '' : quote.change >= 0 ? 'up' : 'down'}`}>{formatPct(quote.changePct)}</span>
+                {quote && <span className="sb-name">{quote.name}</span>}
               </button>
             )}
+            {layout === 'single' && (
+              <span className="range-group" data-tour="footbar">
+                {!replay && <PeriodChips period={period} onPeriod={setPeriod} />}
+                <IntervalSelect period={period} interval={interval} onInterval={setInterval} />
+              </span>
+            )}
+            <span className="tb-spacer a" />
+            {!replay && (
+              <button
+                className={`tool-btn trade-btn ${prefs.tradeOpen && prefs.sideTab === 'trade' ? 'pressed' : ''} ${attention ? 'attention' : ''}`}
+                onClick={() => openSide('trade')}
+                aria-pressed={prefs.tradeOpen && prefs.sideTab === 'trade'}
+                title={prefs.tradeOpen && prefs.sideTab === 'trade' ? 'Hide the trade panel' : 'Practise buying and selling this stock with virtual money'}
+              >
+                <svg viewBox="0 0 20 20" aria-hidden>
+                  <path d="M4 14l4-4 3 3 5-6M13 7h3v3" />
+                </svg>
+                <span className="label-long">Paper trade</span>
+                <span className="label-short">Trade</span>
+              </button>
+            )}
+            <button
+              className={`tool-btn focus-btn ${focusMode ? 'pressed' : ''}`}
+              onClick={() => setFocus((f) => !f)}
+              aria-pressed={focusMode}
+              aria-label={focusMode ? 'Exit full-screen chart' : 'Maximize chart'}
+              title={focusMode ? 'Exit full-screen chart (Esc or F)' : 'Maximize chart (F)'}
+            >
+              <svg viewBox="0 0 20 20" aria-hidden>
+                {focusMode ? <path d="M8 3v5H3M12 3v5h5M8 17v-5H3M12 17v-5h5" /> : <path d="M3 8V3h5M17 8V3h-5M3 12v5h5M17 12v5h-5" />}
+              </svg>
+            </button>
+            <span className="row-break" aria-hidden />
             <div className="tools" data-tour="tools">
               <OverlayMenu active={overlays} intraday={intraday} barCount={chart.candles.length} onToggle={toggleOverlay} onClear={() => update({ overlays: [] })} />
               {layout === 'single' && !replay && (
@@ -900,7 +922,7 @@ export function App() {
                   </svg>
                   <span className="btn-label">1 chart</span>
                 </button>
-                <button role="radio" aria-checked={layout === 'multi'} className={layout === 'multi' ? 'active' : ''} onClick={() => update({ layout: 'multi' })} title="Four timeframes: 15-minute, hourly, daily and weekly charts together">
+                <button role="radio" aria-checked={layout === 'multi'} className={layout === 'multi' ? 'active' : ''} onClick={() => update({ layout: 'multi' })} title="Four timeframes: 15-minute, hourly, daily and weekly charts together. Each chart has its own period and interval; move the crosshair on one to line up all four.">
                   <svg viewBox="0 0 20 20" aria-hidden>
                     <rect x="3" y="3.5" width="6.25" height="5.75" rx="1" />
                     <rect x="10.75" y="3.5" width="6.25" height="5.75" rx="1" />
@@ -910,35 +932,41 @@ export function App() {
                   <span className="btn-label">4 charts</span>
                 </button>
               </div>
+              {layout === 'multi' && (
+                <InfoTip text="Each chart has its own period and interval. Move the crosshair on one to line up all four.">
+                  <span className="mtf-help" tabIndex={0} aria-label="How the four charts work">
+                    ?
+                  </span>
+                </InfoTip>
+              )}
             </div>
             {showDrawTools && drawTools('row')}
-            <span className="actions-spacer" />
-            {!replay && (
+            <span className="tb-spacer b" />
+            {layout === 'single' && !replay && chart.status !== 'error' && <ChartShare onDownload={onDownload} onCopyImage={onCopyImage} onShare={onShare} />}
+            {/* No Details column (narrow screens, or closed): the numbers are one click away. */}
+            {!replay && !focusMode && !detailsOn && (
               <button
-                className={`tool-btn trade-btn ${prefs.tradeOpen && prefs.sideTab === 'trade' ? 'pressed' : ''} ${attention ? 'attention' : ''}`}
-                onClick={() => openSide('trade')}
-                aria-pressed={prefs.tradeOpen && prefs.sideTab === 'trade'}
-                title={prefs.tradeOpen && prefs.sideTab === 'trade' ? 'Hide the trade panel' : 'Practise buying and selling this stock with virtual money'}
+                className={`tool-btn details-btn ${detailsShown ? 'pressed' : ''}`}
+                onClick={() => {
+                  if (wide) update({ details: true, tradeOpen: false });
+                  else if (detailsShown) closeSide();
+                  else {
+                    setDetailsSheet(true);
+                    update({ tradeOpen: false });
+                  }
+                }}
+                aria-pressed={detailsShown}
+                title="Key numbers, the plain-English summary and company details"
               >
                 <svg viewBox="0 0 20 20" aria-hidden>
-                  <path d="M4 14l4-4 3 3 5-6M13 7h3v3" />
+                  <rect x="3.5" y="3.5" width="13" height="13" rx="2" />
+                  <path d="M7 8h6M7 11h6M7 14h4" />
                 </svg>
-                <span className="label-long">Paper trade</span>
-                <span className="label-short">Trade</span>
+                <span className="btn-label">Details</span>
               </button>
             )}
-            <button
-              className={`tool-btn focus-btn ${focusMode ? 'pressed' : ''}`}
-              onClick={() => setFocus((f) => !f)}
-              aria-pressed={focusMode}
-              aria-label={focusMode ? 'Exit full-screen chart' : 'Maximize chart'}
-              title={focusMode ? 'Exit full-screen chart (Esc or F)' : 'Maximize chart (F)'}
-            >
-              <svg viewBox="0 0 20 20" aria-hidden>
-                {focusMode ? <path d="M8 3v5H3M12 3v5h5M8 17v-5H3M12 17v-5h5" /> : <path d="M3 8V3h5M17 8V3h-5M3 12v5h5M17 12v5h-5" />}
-              </svg>
-            </button>
           </div>
+
 
           {layout === 'single' && prefs.compare.length > 0 && (
             <div className="chip-rows">
@@ -1043,6 +1071,7 @@ export function App() {
                   )}
                   <PriceChart
                     key="live"
+                    heading={chartHeading}
                     candles={chart.candles}
                     version={chart.version}
                     timezone={timezone}
@@ -1069,14 +1098,6 @@ export function App() {
             </section>
           )}
           {layout === 'single' && <ChartResizer target={chartPanel} height={prefs.chartHeight} onChange={(chartHeight) => update({ chartHeight })} />}
-          {layout === 'single' && (
-            <div className="chart-footbar" data-tour="footbar">
-              {!replay && <PeriodChips period={period} onPeriod={setPeriod} />}
-              <IntervalSelect period={period} interval={interval} onInterval={setInterval} />
-              <span className="actions-spacer" />
-              {!replay && chart.status !== 'error' && <ChartShare onDownload={onDownload} onCopyImage={onCopyImage} onShare={onShare} />}
-            </div>
-          )}
 
           {/* With the Details column open these live in it, so the chart gets the whole page. */}
           {!detailsOn && below}
@@ -1084,11 +1105,19 @@ export function App() {
         )}
 
         {sideVisible && (
-          <div className="trade-dock" onMouseDown={(e) => e.target === e.currentTarget && update({ tradeOpen: false })}>
+          <div className="trade-dock" onMouseDown={(e) => e.target === e.currentTarget && closeSide()}>
             <div className="side-panel" data-tour="side">
               <div className="side-tabs" role="tablist" aria-label="Side panel">
-                {detailsOn && (
-                  <button role="tab" aria-selected={sideActive === 'details'} className={sideActive === 'details' ? 'active' : ''} onClick={() => update({ tradeOpen: false })}>
+                {detailsTab && (
+                  <button
+                    role="tab"
+                    aria-selected={sideActive === 'details'}
+                    className={sideActive === 'details' ? 'active' : ''}
+                    onClick={() => {
+                      if (!wide) setDetailsSheet(true);
+                      update({ tradeOpen: false });
+                    }}
+                  >
                     Details
                   </button>
                 )}
@@ -1102,7 +1131,7 @@ export function App() {
                 </button>
                 <button
                   className="icon-btn side-close"
-                  onClick={() => update(sideActive === 'details' ? { details: false } : { tradeOpen: false })}
+                  onClick={() => (!wide ? closeSide() : update(sideActive === 'details' ? { details: false } : { tradeOpen: false }))}
                   aria-label={sideActive === 'details' ? 'Close details column' : 'Close panel'}
                   title={sideActive === 'details' ? 'Close: the numbers go back above the chart' : detailsOn ? 'Close (back to Details)' : 'Close'}
                 >
@@ -1123,7 +1152,7 @@ export function App() {
                   lastUpdated={chart.lastUpdated}
                   refreshError={chart.error && chart.status === 'ready' ? chart.error : null}
                 >
-                  {below}
+                  {detailsOn ? below : null}
                 </StockDetails>
               ) : sideActive === 'trade' ? (
                 <TradePanel

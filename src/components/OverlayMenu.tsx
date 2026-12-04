@@ -47,11 +47,11 @@ export function OverlayMenu({ active, intraday, barCount, onToggle, onClear }: P
 
   return (
     <div className="menu-root" ref={root}>
-      <button className={`tool-btn ${open ? 'pressed' : ''}`} onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="dialog">
+      <button className={`tool-btn ${open ? 'pressed' : ''}`} onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="dialog" aria-label="Indicators" title="Indicators">
         <svg viewBox="0 0 20 20" aria-hidden>
           <path d="M2 15l5-6 4 3 7-8" />
         </svg>
-        Indicators
+        <span className="btn-label">Indicators</span>
         {count > 0 && <span className="count">{count}</span>}
       </button>
       {open && (

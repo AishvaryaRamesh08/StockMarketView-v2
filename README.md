@@ -102,8 +102,10 @@ against TA-Lib ([results](scripts/talib-check/README.md)).
   the first candle or as **% of each one's high** in the period, so every line peaks at 100% and the shapes line up.
 - **Multi-timeframe** (optional; the single chart is the default): four charts of the same stock in a 2×2 grid,
   15-minute, hourly, daily and weekly by default, each changeable, with synced crosshairs.
-- **Chart-first layout**: one slim row above the chart (the stock's ticker and change, Indicators, Compare, Replay,
-  1 chart / 4 charts, Paper trade, full screen) and a bar under it (period, candle interval, Image, Share).
+- **Chart-first layout** (like TradingView): on a wide screen one toolbar above the chart (stock search box, period,
+  candle interval, Indicators, Compare, Replay, 1 / 4 charts, Image, Share, Details, Paper trade, full screen); on
+  narrower screens two bars. The stock's name, code, exchange, price, change and market status are drawn on the chart
+  itself, top left, above the OHLC legend.
 - **Details column**: on wide screens (1280 px and up) the name and price, the plain-English summary, day range,
   volume, 52-week range, market cap, P/E, similar stocks, the pattern track record and the what-if calculator sit in
   a column to the right of the chart, sharing it with Trade and Ask AI, so the chart gets the rest of the window.

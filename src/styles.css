@@ -5843,8 +5843,8 @@ button.pt-row:hover {
 }
 
 .chart-footbar .export-menu {
-  top: auto;
-  bottom: calc(100% + 6px);
+  top: calc(100% + 6px);
+  bottom: auto;
   right: 0;
   left: auto;
 }
@@ -6277,7 +6277,7 @@ button.pt-row:hover {
 }
 
 /* A narrow chart column: the symbol box keeps the ticker and today's change, the price is on the axis. */
-@container workspace (max-width: 680px) {
+@container workspace (min-width: 521px) and (max-width: 680px) {
   .symbol-chip .sym-price {
     display: none;
   }
@@ -6708,4 +6708,857 @@ button.pt-row:hover {
 .tool-btn.trade-btn.pressed:hover:not(:disabled) {
   background: color-mix(in srgb, var(--accent) 22%, var(--surface-1));
   color: var(--accent-text);
+}
+
+/* Four-chart layout: its how-to lives in a small "?" beside the toggle, not a line of its own. */
+.mtf-help {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 650;
+  cursor: help;
+}
+
+.mtf-help:hover,
+.mtf-help:focus-visible {
+  color: var(--accent-text);
+  border-color: var(--accent);
+}
+
+/* Narrow screens: the name and price stay above the chart; the numbers are behind Details. */
+.actions-row .details-btn .btn-label {
+  display: inline;
+}
+
+.tool-btn.details-btn.pressed {
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  color: var(--accent-text);
+}
+
+@container workspace (max-width: 520px) {
+  .actions-row .details-btn .btn-label {
+    display: none;
+  }
+}
+
+.details-panel .quote-price-block {
+  justify-self: start;
+  align-items: flex-start;
+  text-align: left;
+}
+
+@container workspace (max-width: 620px) {
+  .quote-header.compact {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'title'
+      'price';
+  }
+}
+
+/* ================================================================ Chart page: tight vertical rhythm
+   Toolbar, chart and period bar sit close together so the chart takes the height. */
+.workspace.chart-view {
+  gap: 8px;
+  padding-top: 10px;
+  padding-bottom: 6px;
+}
+
+.workspace.chart-view .chart-resizer {
+  height: 10px;
+  margin: -6px 0 -4px;
+}
+
+.workspace.chart-view .chart-footbar {
+  margin-top: 0;
+}
+
+.workspace.chart-view .chart-footbar .chip-group {
+  padding: 2px;
+}
+
+.workspace.chart-view .chart-footbar .chip {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+.workspace.chart-view .chart-footbar .share-tools .tool-btn {
+  height: 30px;
+}
+
+.workspace.chart-view .actions-row .tool-btn,
+.workspace.chart-view .symbol-chip {
+  height: 32px;
+}
+
+/* ================================================================ One wrapping toolbar
+   Name and code, period, interval, tools, then share / details / trade on the right. On a wide
+   window it is a single line; narrower, it wraps and the items pack from the left. */
+.workspace.chart-view .actions-row {
+  flex-wrap: wrap;
+  row-gap: 6px;
+  column-gap: 6px;
+}
+
+.workspace.chart-view .actions-row .tools {
+  gap: 6px;
+}
+
+.stock-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  height: 32px;
+  white-space: nowrap;
+}
+
+.stock-title h1 {
+  margin: 0;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.stock-title .ticker {
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--text-2);
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: var(--surface-2);
+}
+
+.stock-title .sym-price {
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.stock-title .sym-change {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.stock-title .star-btn {
+  flex: none;
+}
+
+.stock-title .up {
+  color: var(--up);
+}
+
+.stock-title .down {
+  color: var(--down);
+}
+
+.period-wrap {
+  display: inline-flex;
+  min-width: 0;
+}
+
+.workspace.chart-view .actions-row .chip-group {
+  padding: 2px;
+}
+
+.workspace.chart-view .actions-row .chip {
+  padding: 4px 7px;
+}
+
+.workspace.chart-view .actions-row .interval-select {
+  align-self: stretch;
+}
+
+.actions-row .share-tools {
+  display: flex;
+  gap: 6px;
+  flex: none;
+}
+
+.actions-row .share-tools .tool-btn {
+  color: var(--accent-text);
+}
+
+.actions-row .export-menu {
+  top: calc(100% + 6px);
+  bottom: auto;
+  right: 0;
+  left: auto;
+}
+
+/* Below a very wide chart area, Image, Share and the 1 / 4 chart switch show icons only (with
+   tooltips), so the whole toolbar fits on one line on a 1920px screen. */
+@container workspace (max-width: 1800px) {
+  .actions-row .share-tools .btn-label,
+  .actions-row .tools .layout-toggle .btn-label {
+    display: none;
+  }
+
+  .actions-row .layout-toggle button {
+    width: 32px;
+    padding: 0;
+  }
+}
+
+/* Phones: name on its own line, then the tools, then the periods across the full width. */
+@container workspace (max-width: 520px) {
+  .stock-title {
+    flex: 1 1 100%;
+    order: -2;
+  }
+
+  .stock-title h1 {
+    max-width: 52vw;
+  }
+
+  .actions-row .period-wrap {
+    flex: 1 1 100%;
+    order: 4;
+  }
+
+  .actions-row .period-wrap .chip-group {
+    width: 100%;
+  }
+
+  .actions-row .interval-select {
+    order: 5;
+  }
+
+  .actions-row .share-tools {
+    order: 5;
+    margin-left: auto;
+  }
+
+  .actions-row .chart-actions.row {
+    order: 6;
+  }
+}
+
+/* The interval box sizes to its longest option ("Monthly (n/a)"); the chosen one is short. */
+.workspace.chart-view .actions-row .interval-select select {
+  width: 98px;
+  text-overflow: ellipsis;
+}
+
+/* Phones: name; tools + Details; Trade, full screen, interval, Image, Share; periods; drawing. */
+@container workspace (max-width: 520px) {
+  .actions-row .tools {
+    order: 0;
+  }
+
+  .actions-row .details-btn {
+    order: 1;
+  }
+
+  .actions-row .trade-btn,
+  .actions-row .focus-btn {
+    order: 2;
+    margin-left: 0;
+  }
+
+  .actions-row .interval-select {
+    order: 3;
+  }
+
+  .actions-row .share-tools {
+    order: 3;
+    margin-left: auto;
+  }
+}
+
+/* Small laptops and tablets: Details as an icon and tighter gaps, so the toolbar stays two lines. */
+@container workspace (min-width: 521px) and (max-width: 760px) {
+  .actions-row .details-btn .btn-label {
+    display: none;
+  }
+
+  .workspace.chart-view .actions-row,
+  .workspace.chart-view .actions-row .tools {
+    column-gap: 4px;
+  }
+}
+
+/* ================================================================ Two full bars above the chart
+   Bar 1: stock, price, freshness | Details, Paper trade, full screen.
+   Bar 2: period + interval | chart tools | Image, Share.
+   Groups are spread across each bar (no single empty gap); what doesn't fit at a width is
+   hidden here and stays in the Details panel. */
+.workspace.chart-view .actions-row {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  row-gap: 6px;
+  column-gap: 10px;
+}
+
+.workspace.chart-view .actions-row .actions-spacer {
+  display: none;
+}
+
+.actions-row > .stock-title { order: 1; }
+.actions-row > .stock-price { order: 2; }
+.actions-row > .stock-fresh { order: 3; }
+.actions-row > .row-actions { order: 5; }
+.actions-row > .row-break { order: 6; }
+.actions-row > .range-group { order: 7; }
+.actions-row > .tools { order: 8; }
+.actions-row > .chart-actions.row { order: 9; }
+.actions-row > .share-tools { order: 10; }
+
+.row-break {
+  flex-basis: 100%;
+  height: 0;
+}
+
+.row-actions,
+.range-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.range-group {
+  align-items: stretch;
+}
+
+.row-actions .tool-btn {
+  margin-left: 0;
+}
+
+.stock-price {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+.stock-price b {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.stock-price .up,
+.stock-price .down {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.stock-price .up {
+  color: var(--up);
+}
+
+.stock-price .down {
+  color: var(--down);
+}
+
+.st-today {
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.stock-fresh .freshness {
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.st-exchange {
+  font-size: 11px;
+}
+
+/* Wide chart area: full labels everywhere. */
+@container workspace (min-width: 1301px) {
+  .actions-row .share-tools .btn-label,
+  .actions-row .tools .layout-toggle .btn-label {
+    display: inline;
+  }
+
+  .actions-row .layout-toggle button {
+    width: auto;
+    padding: 0 9px;
+  }
+}
+
+/* Then, as the area narrows, details give way in this order (all of them are in Details). */
+@container workspace (max-width: 1250px) {
+  .st-exchange {
+    display: none;
+  }
+}
+
+@container workspace (max-width: 1060px) {
+  .stock-fresh {
+    display: none;
+  }
+}
+
+@container workspace (max-width: 900px) {
+  .st-today {
+    display: none;
+  }
+
+  .stock-title h1 {
+    max-width: 150px;
+  }
+
+  /* Image and Share move up to bar 1, beside Details, so bar 2 keeps period and tools. */
+  .actions-row > .share-tools {
+    order: 4;
+  }
+
+  .workspace.chart-view .actions-row {
+    column-gap: 6px;
+  }
+}
+
+@container workspace (min-width: 521px) and (max-width: 760px) {
+  .actions-row .overlay-btn-label,
+  .actions-row .tools .menu-root > .tool-btn .btn-label {
+    display: none;
+  }
+}
+
+/* Phones: name; price + actions; period; interval + tools; Image, Share; drawing. */
+@container workspace (max-width: 520px) {
+  .actions-row > .stock-title {
+    flex: 1 1 100%;
+  }
+
+  .actions-row > .share-tools {
+    order: 8;
+    margin-left: 0;
+  }
+
+  .actions-row > .range-group {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+  }
+
+  .actions-row .range-group .period-chips {
+    flex: 1 1 100%;
+  }
+
+  .actions-row > .chart-actions.row {
+    order: 11;
+  }
+}
+
+.workspace.chart-view .actions-row > .share-tools {
+  margin-left: 0;
+}
+
+/* Use spare width on bar 2 for words rather than gaps. */
+@container workspace (min-width: 1080px) {
+  .actions-row .share-tools .btn-label {
+    display: inline;
+  }
+}
+
+@container workspace (min-width: 1200px) {
+  .actions-row .tools .layout-toggle .btn-label {
+    display: inline;
+  }
+
+  .actions-row .layout-toggle button {
+    width: auto;
+    padding: 0 9px;
+  }
+}
+
+/* Narrower chart areas: the chart tools show icons (with tooltips) and the period chips tighten,
+   so period, interval and tools still share bar 2. */
+@container workspace (max-width: 900px) {
+  .actions-row .tools .btn-label {
+    display: none;
+  }
+
+  .workspace.chart-view .actions-row .chip {
+    padding: 4px 5px;
+  }
+
+  .workspace.chart-view .actions-row .interval-select select {
+    width: 88px;
+  }
+}
+
+/* Phones: name and price on one line; then interval, Image, Share, Details, Trade, full screen;
+   then the periods; then the chart tools; then drawing. */
+@container workspace (max-width: 520px) {
+  .actions-row > .stock-title {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  .stock-title h1 {
+    max-width: 112px;
+  }
+
+  .stock-price b {
+    font-size: 16px;
+  }
+
+  .st-abs {
+    display: none;
+  }
+
+  .actions-row > .range-group {
+    display: contents;
+  }
+
+  .actions-row .range-group .period-chips {
+    order: 7;
+    flex: 1 1 100%;
+  }
+
+  .actions-row .range-group .interval-select {
+    order: 4;
+  }
+
+  .actions-row > .share-tools {
+    order: 4;
+  }
+
+  .actions-row > .tools {
+    order: 8;
+  }
+
+  .actions-row > .row-break {
+    display: none;
+  }
+}
+
+@container workspace (max-width: 520px) {
+  .workspace.chart-view .actions-row,
+  .actions-row .row-actions,
+  .actions-row .share-tools {
+    column-gap: 4px;
+    gap: 4px;
+  }
+
+  .actions-row .row-actions .trade-btn {
+    padding: 0 10px;
+  }
+}
+
+/* ================================================================ Option A: chart-terminal toolbar
+   Wide: one bar (stock box, period, interval, tools | Image, Share, Details, Paper trade, full
+   screen). Narrower: two bars, each a complete group. Labels appear only where they fit; the
+   name, price and status are on the chart itself (.chart-heading). */
+.workspace.chart-view .actions-row {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  align-items: center;
+  column-gap: 6px;
+  row-gap: 6px;
+}
+
+.workspace.chart-view .actions-row > * {
+  order: 0;
+  margin-left: 0;
+}
+
+.workspace.chart-view .actions-row > .tb-spacer {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.workspace.chart-view .actions-row > .tb-spacer.b,
+.workspace.chart-view .actions-row > .row-break {
+  display: none;
+}
+
+.workspace.chart-view .actions-row > .range-group {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.symbol-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 11px 0 9px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-1);
+  color: var(--text-1);
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+  flex: none;
+}
+
+.symbol-box:hover {
+  border-color: color-mix(in srgb, var(--accent) 50%, var(--border));
+}
+
+.symbol-box svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--text-3);
+  stroke-width: 2;
+}
+
+.symbol-box b {
+  font-weight: 700;
+}
+
+.symbol-box .sb-name {
+  display: none;
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-3);
+}
+
+/* Default (one bar at ~1100px): icons only for the tools, Image, Share and Details. */
+.workspace.chart-view .actions-row .tools .btn-label,
+.workspace.chart-view .actions-row .share-tools .btn-label,
+.workspace.chart-view .actions-row .details-btn .btn-label {
+  display: none;
+}
+
+.workspace.chart-view .actions-row .tools .tool-btn,
+.workspace.chart-view .actions-row .share-tools .tool-btn,
+.workspace.chart-view .actions-row .details-btn {
+  padding: 0 9px;
+}
+
+.workspace.chart-view .actions-row .layout-toggle button {
+  width: 30px;
+  padding: 0;
+}
+
+/* Wider: words come back, most useful first. */
+@container workspace (min-width: 1240px) {
+  .symbol-box .sb-name {
+    display: inline;
+  }
+}
+
+@container workspace (min-width: 1380px) {
+  .workspace.chart-view .actions-row .tools .btn-label {
+    display: inline;
+  }
+
+  .workspace.chart-view .actions-row .tools .tool-btn {
+    padding: 0 11px;
+  }
+}
+
+@container workspace (min-width: 1480px) {
+  .workspace.chart-view .actions-row .details-btn .btn-label,
+  .workspace.chart-view .actions-row .share-tools .btn-label {
+    display: inline;
+  }
+}
+
+/* Narrower: two bars. Bar 1: stock, period, interval | Paper trade, full screen.
+   Bar 2: chart tools (with words, there's room) | Image, Share, Details. */
+@container workspace (max-width: 1060px) {
+  .workspace.chart-view .actions-row > .symbol-box { order: 1; }
+  .workspace.chart-view .actions-row > .range-group { order: 2; }
+  .workspace.chart-view .actions-row > .tb-spacer.a { order: 3; }
+  .workspace.chart-view .actions-row > .trade-btn,
+  .workspace.chart-view .actions-row > .focus-btn { order: 4; }
+  .workspace.chart-view .actions-row > .row-break { order: 5; display: block; flex-basis: 100%; height: 0; }
+  .workspace.chart-view .actions-row > .tools { order: 6; }
+  .workspace.chart-view .actions-row > .chart-actions.row { order: 7; }
+  .workspace.chart-view .actions-row > .tb-spacer.b { order: 8; display: block; }
+  .workspace.chart-view .actions-row > .share-tools,
+  .workspace.chart-view .actions-row > .details-btn { order: 9; }
+}
+
+@container workspace (min-width: 700px) and (max-width: 1060px) {
+  .workspace.chart-view .actions-row .tools .btn-label,
+  .workspace.chart-view .actions-row .details-btn .btn-label {
+    display: inline;
+  }
+}
+
+@container workspace (min-width: 760px) and (max-width: 1060px) {
+  .workspace.chart-view .actions-row .share-tools .btn-label {
+    display: inline;
+  }
+}
+
+@container workspace (max-width: 760px) {
+  .workspace.chart-view .actions-row .label-long {
+    display: none;
+  }
+
+  .workspace.chart-view .actions-row .label-short {
+    display: inline;
+  }
+
+  .workspace.chart-view .actions-row .chip {
+    padding: 4px 5px;
+  }
+
+  .workspace.chart-view .actions-row .interval-select select {
+    width: 88px;
+  }
+}
+
+/* Phones: stock | Details, Trade, full screen; then the periods; then interval, tools, Image,
+   Share; then the drawing tools. The 4-chart layout is too cramped on a phone. */
+@container workspace (max-width: 520px) {
+  .workspace.chart-view .actions-row {
+    column-gap: 4px;
+  }
+
+  .workspace.chart-view .actions-row > .symbol-box { order: 1; }
+  .workspace.chart-view .actions-row > .tb-spacer.a { order: 2; }
+  .workspace.chart-view .actions-row > .details-btn,
+  .workspace.chart-view .actions-row > .trade-btn,
+  .workspace.chart-view .actions-row > .focus-btn { order: 3; }
+  .workspace.chart-view .actions-row > .row-break { display: none; }
+  .workspace.chart-view .actions-row > .range-group { display: contents; }
+  .workspace.chart-view .actions-row .range-group .period-chips { order: 5; flex: 1 1 100%; }
+  .workspace.chart-view .actions-row .range-group .interval-select { order: 6; }
+  .workspace.chart-view .actions-row > .tools { order: 6; }
+  .workspace.chart-view .actions-row > .tb-spacer.b { order: 7; display: block; }
+  .workspace.chart-view .actions-row > .share-tools { order: 8; }
+  .workspace.chart-view .actions-row > .chart-actions.row { order: 9; flex: 1 1 100%; }
+
+  .workspace.chart-view .actions-row .tools .btn-label,
+  .workspace.chart-view .actions-row .details-btn .btn-label,
+  .workspace.chart-view .actions-row .share-tools .btn-label {
+    display: none;
+  }
+
+  .workspace.chart-view .actions-row .layout-toggle {
+    display: none;
+  }
+
+  .workspace.chart-view .actions-row > .trade-btn {
+    padding: 0 10px;
+  }
+}
+
+/* ------------------------------------------------------------- the stock, on the chart */
+.chart-overlay-top {
+  position: absolute;
+  top: 10px;
+  left: 14px;
+  max-width: calc(100% - 96px);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  pointer-events: none;
+}
+
+.chart-overlay-top .chart-legend {
+  position: static;
+  max-width: none;
+}
+
+.chart.compact .chart-overlay-top {
+  top: 8px;
+  left: 10px;
+}
+
+.chart-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+
+.chart-heading .ch-name,
+.chart-heading .ch-price {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-1);
+}
+
+.chart-heading .ch-change {
+  font-weight: 600;
+}
+
+.chart-heading .ch-change.up {
+  color: var(--up);
+}
+
+.chart-heading .ch-change.down {
+  color: var(--down);
+}
+
+.chart-heading .freshness {
+  font-size: 12px;
+}
+
+/* 1 chart / 4 charts: icons (with tooltips) unless the chart area is very wide. */
+.workspace.chart-view .actions-row .tools .layout-toggle .btn-label {
+  display: none;
+}
+
+@container workspace (min-width: 1600px) {
+  .workspace.chart-view .actions-row .tools .layout-toggle .btn-label {
+    display: inline;
+  }
+
+  .workspace.chart-view .actions-row .layout-toggle button {
+    width: auto;
+    padding: 0 9px;
+  }
+}
+
+/* One bar: stock, period, interval, tools | Image, Share, Details, Paper trade, full screen. */
+@container workspace (min-width: 1061px) {
+  .workspace.chart-view .actions-row > .symbol-box { order: 1; }
+  .workspace.chart-view .actions-row > .range-group { order: 2; }
+  .workspace.chart-view .actions-row > .tools { order: 3; }
+  .workspace.chart-view .actions-row > .tb-spacer.a { order: 4; }
+  .workspace.chart-view .actions-row > .share-tools { order: 5; }
+  .workspace.chart-view .actions-row > .details-btn { order: 6; }
+  .workspace.chart-view .actions-row > .trade-btn { order: 7; }
+  .workspace.chart-view .actions-row > .focus-btn { order: 8; }
+}
+
+@container workspace (min-width: 600px) and (max-width: 1060px) {
+  .workspace.chart-view .actions-row .tools .btn-label,
+  .workspace.chart-view .actions-row .details-btn .btn-label {
+    display: inline;
+  }
+
+  .workspace.chart-view .actions-row .tools .tool-btn {
+    padding: 0 11px;
+  }
+}
+
+/* Phones: the heading on the chart keeps to name, price and change. */
+@container workspace (max-width: 520px) {
+  .chart-heading .ch-meta,
+  .chart-heading .freshness {
+    display: none;
+  }
+
+  .chart-heading .ch-name,
+  .chart-heading .ch-price {
+    font-size: 14px;
+  }
+}
+
+@container workspace (max-width: 520px) {
+  .workspace.chart-view .actions-row > .details-btn { order: 3; }
+  .workspace.chart-view .actions-row > .trade-btn { order: 4; }
+  .workspace.chart-view .actions-row > .focus-btn { order: 4; }
 }

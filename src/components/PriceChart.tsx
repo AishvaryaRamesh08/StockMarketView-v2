@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   CandlestickSeries,
   ColorType,
@@ -68,6 +68,8 @@ interface Props {
   syncGroup?: string;
   /** Smaller legend for side-by-side panes. */
   compact?: boolean;
+  /** Shown above the OHLC legend, top left: the stock's name, price and status. */
+  heading?: ReactNode;
   /** Drawing layer; omit to show no drawings (multi-timeframe panes). */
   drawing?: DrawingProps;
   /** Receives a function that captures the chart as a canvas, for image export. */
@@ -205,6 +207,7 @@ function PriceChartImpl({
   lastBarLive = false,
   syncGroup,
   compact = false,
+  heading,
   drawing,
   onScreenshotReady,
   trades = NO_TRADES,
@@ -266,6 +269,8 @@ function PriceChartImpl({
   const exhaustedRef = useRef('');
   /** The user scrolled, zoomed or stretched the chart away from its starting view. */
   const [moved, setMoved] = useState(false);
+  const movedRef = useRef(false);
+  movedRef.current = moved;
 
   /** The starting view: every candle (or the last `initialBars`), prices scaled to fit. */
   function fitDefault() {
@@ -411,12 +416,28 @@ function PriceChartImpl({
       if (e.deltaY > 0 || e.deltaX < 0) checkStart(chart.timeScale().getVisibleLogicalRange());
     };
     chart.timeScale().subscribeVisibleLogicalRangeChange(onRange);
+    // The chart got wider or narrower (Details column opened or closed, window resized): if the
+    // visitor hasn't moved it, show the starting view again rather than leaving empty space.
+    let lastWidth = el.clientWidth;
+    let refit = 0;
+    const ro = new ResizeObserver(() => {
+      const w = el.clientWidth;
+      if (Math.abs(w - lastWidth) < 2) return;
+      lastWidth = w;
+      cancelAnimationFrame(refit);
+      refit = requestAnimationFrame(() => {
+        if (!movedRef.current && chartRef.current && drawn.current.candles.length) fitDefault();
+      });
+    });
+    ro.observe(el);
     el.addEventListener('pointerdown', onDown);
     window.addEventListener('pointerup', onUp);
     window.addEventListener('pointercancel', onUp);
     el.addEventListener('wheel', onWheel, { passive: true });
     return () => {
       chart.timeScale().unsubscribeVisibleLogicalRangeChange(onRange);
+      ro.disconnect();
+      cancelAnimationFrame(refit);
       el.removeEventListener('pointerdown', onDown);
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onUp);
@@ -796,7 +817,10 @@ function PriceChartImpl({
 
   return (
     <div className={`chart ${compact ? 'compact' : ''}`}>
-      <div className="chart-legend" ref={legend} aria-live="off" />
+      <div className="chart-overlay-top">
+        {heading && <div className="chart-heading">{heading}</div>}
+        <div className="chart-legend" ref={legend} aria-live="off" />
+      </div>
       <div className="chart-canvas" ref={host} />
       {moved && (
         <button type="button" className="chart-reset" onClick={fitDefault} title="Go back to the starting view: all candles, prices scaled to fit">
