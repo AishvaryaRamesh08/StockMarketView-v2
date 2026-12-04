@@ -8,7 +8,7 @@ import { WIDE_QUERY, useMediaQuery } from './hooks/useMediaQuery.ts';
 import type { TextRequest } from './components/drawingController.ts';
 import { INTERVAL_NAMES, IntervalSelect, PeriodChips } from './components/ChartToolbar.tsx';
 import { Freshness } from './components/QuoteHeader.tsx';
-import { IndexStrip, STRIP_INDICES } from './components/IndexStrip.tsx';
+import { IndexStrip, STRIP_EXTRAS, STRIP_INDICES } from './components/IndexStrip.tsx';
 import { InfoTip } from './components/InfoTip.tsx';
 import { MarketPulse } from './components/MarketPulse.tsx';
 import { TradePanel } from './components/TradePanel.tsx';
@@ -94,6 +94,8 @@ interface Prefs {
 
 const PREFS_KEY = 'smv.chart';
 const NO_COMPARE: never[] = [];
+const REPO_URL = 'https://github.com/AishvaryaRamesh08/StockMarketView-v2';
+const STRIP_SYMBOLS_EXTRA = STRIP_EXTRAS.map((x) => x.symbol);
 
 function inIndia(): boolean {
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -278,7 +280,10 @@ export function App() {
     () => [...STRIP_INDICES.map((i) => i.symbol), symbol, ...wl.active.symbols, ...peers, ...paper.watchSymbols],
     [symbol, wl.active.symbols, peers, paper.watchSymbols],
   );
-  const { quotes } = useQuotes(quoteSymbols);
+  const { quotes: liveQuotes } = useQuotes(quoteSymbols);
+  // The ticker's extra markets (rates, currencies, commodities): one batch every 2 minutes.
+  const { quotes: extraQuotes } = useQuotes(STRIP_SYMBOLS_EXTRA, { liveMs: 120_000 });
+  const quotes = useMemo(() => ({ ...extraQuotes, ...liveQuotes }), [extraQuotes, liveQuotes]);
   useEffect(() => paper.feed(quotes), [quotes, paper.feed]);
 
   // This stock's fills, working orders and average cost, for the chart.
@@ -592,7 +597,8 @@ export function App() {
   const detailsOn = wide && prefs.view === 'chart' && prefs.details && !focusMode && !replay;
   const sheetOn = !wide && detailsSheet && prefs.view === 'chart' && !replay;
   const detailsShown = (detailsOn || sheetOn) && !tradeVisible;
-  const detailsTab = detailsOn || (!wide && prefs.view === 'chart' && !replay);
+  // Details is always offered beside Trade and Ask AI on the chart page, even after its column was closed.
+  const detailsTab = prefs.view === 'chart' && !replay && !focusMode;
   const closeSide = () => {
     setDetailsSheet(false);
     update({ tradeOpen: false });
@@ -789,6 +795,18 @@ export function App() {
           <button className="icon-btn help-btn" onClick={() => setWelcome(true)} aria-label="What can this site do?" title="What can this site do?">
             ?
           </button>
+          <a
+            className="icon-btn github-btn"
+            href={REPO_URL}
+            target="_blank"
+            rel="noopener"
+            aria-label="Source code on GitHub (opens in a new tab)"
+            title="Source code on GitHub"
+          >
+            <svg viewBox="0 0 16 16" aria-hidden>
+              <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" />
+            </svg>
+          </a>
           <AppearanceMenu />
           <div className="market-switch-group" role="group" aria-label="Market: switch the whole site" data-tour="market">
             <span className="market-switch-label" aria-hidden>
@@ -1115,7 +1133,7 @@ export function App() {
                     className={sideActive === 'details' ? 'active' : ''}
                     onClick={() => {
                       if (!wide) setDetailsSheet(true);
-                      update({ tradeOpen: false });
+                      update(wide ? { tradeOpen: false, details: true } : { tradeOpen: false });
                     }}
                   >
                     Details
@@ -1185,6 +1203,10 @@ export function App() {
             Developed by{' '}
             <a href="https://aishvaryaramesh08.github.io/" target="_blank" rel="noopener">
               Aishvarya Ramesh
+            </a>
+            {' · '}
+            <a href={REPO_URL} target="_blank" rel="noopener">
+              Source code on GitHub
             </a>
           </p>
           Prices refresh every 30 seconds and may be delayed by the exchange. Nothing on this site is investment advice. Data: Yahoo Finance (unofficial). Chart times are exchange time.

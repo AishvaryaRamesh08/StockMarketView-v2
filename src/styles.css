@@ -7562,3 +7562,158 @@ button.pt-row:hover {
   .workspace.chart-view .actions-row > .trade-btn { order: 4; }
   .workspace.chart-view .actions-row > .focus-btn { order: 4; }
 }
+
+/* ================================================================ Market ticker (marquee)
+   Two identical groups slide left by exactly one group's width, so the loop has no seam.
+   Pauses on hover and keyboard focus; stands still for reduced motion. */
+.index-strip.marquee {
+  display: block;
+  overflow: hidden;
+  padding: 0;
+  mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+}
+
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: ticker var(--marquee-s, 70s) linear infinite;
+  will-change: transform;
+}
+
+.marquee-group {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  padding-right: 18px;
+}
+
+.index-strip.marquee:hover .marquee-track,
+.index-strip.marquee:focus-within .marquee-track {
+  animation-play-state: paused;
+}
+
+@keyframes ticker {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .index-strip.marquee {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .marquee-track {
+    animation: none;
+  }
+
+  .marquee-group[aria-hidden] {
+    display: none;
+  }
+}
+
+/* Full-screen chart: the site's top bar goes too; the toolbar's exit button, Esc or F bring it back. */
+.focus-mode .topbar {
+  display: none;
+}
+
+/* One-bar toolbar never wraps: every button keeps its size and the stock box's company name gives
+   way (ellipsis) when space runs out, e.g. "Reliance Industries Limited". */
+.symbol-box b {
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.symbol-box .sb-name {
+  min-width: 0;
+  max-width: 200px;
+}
+
+@container workspace (min-width: 1061px) {
+  .workspace.chart-view .actions-row {
+    flex-wrap: nowrap;
+  }
+
+  .workspace.chart-view .actions-row > * {
+    flex-shrink: 0;
+  }
+
+  .workspace.chart-view .actions-row > .tb-spacer.a {
+    flex: 1 1 0;
+  }
+
+  .workspace.chart-view .actions-row > .symbol-box {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+}
+
+/* Two bars / phone: the stock box shows the code only, capped so bar 1 never spills over. */
+@container workspace (max-width: 1060px) {
+  .workspace.chart-view .actions-row > .symbol-box {
+    max-width: 160px;
+  }
+}
+
+.symbol-box svg,
+.symbol-box b {
+  flex-shrink: 0;
+}
+
+.symbol-box .sb-name {
+  flex: 0 1 auto;
+}
+
+/* GitHub link in the top bar: same size as the ? and theme buttons. */
+.github-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-2);
+  text-decoration: none;
+}
+
+.github-btn svg {
+  width: 17px;
+  height: 17px;
+  fill: currentColor;
+  stroke: none;
+}
+
+.github-btn:hover,
+.github-btn:focus-visible {
+  color: var(--text-1);
+}
+
+@media (max-width: 520px) {
+  .github-btn {
+    display: none;
+  }
+}
+
+/* What-if table in a narrow column (the Details panel): the name gets its own line, then worth,
+   gain and yearly return side by side, so nothing runs together or wraps mid-number. */
+@container workspace (max-width: 380px) {
+  .pt-row.wi-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 46px;
+    row-gap: 2px;
+  }
+
+  .pt-row.wi-row > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  .pt-row.wi-row.pt-head > :first-child {
+    display: none;
+  }
+
+  .pt-row.wi-row > .num-col {
+    white-space: nowrap;
+  }
+
+  .pt-row.wi-row .bd-pct {
+    display: block;
+  }
+}

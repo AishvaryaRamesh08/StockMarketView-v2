@@ -10,9 +10,9 @@ const BATCH = 20;
 /**
  * Live quotes for a set of symbols, fetched 20 per request (the API's batch size) so the index
  * strip, the open chart and a whole watchlist cost one to three requests per refresh.
- * Refreshes every 30s while any of their markets is open, every 5 minutes otherwise.
+ * Refreshes every 30s (or `liveMs`) while any of their markets is open, every 5 minutes otherwise.
  */
-export function useQuotes(symbols: string[]): { quotes: Record<string, Quote>; lastUpdated: number | null } {
+export function useQuotes(symbols: string[], opts: { liveMs?: number } = {}): { quotes: Record<string, Quote>; lastUpdated: number | null } {
   const key = Array.from(new Set(symbols)).join(',');
   const list = useMemo(() => (key ? key.split(',') : []), [key]);
   const [quotes, setQuotes] = useState<Record<string, Quote>>({});
@@ -42,7 +42,7 @@ export function useQuotes(symbols: string[]): { quotes: Record<string, Quote>; l
 
   const now = useNow(60_000);
   const anyOpen = list.some((s) => marketStatus(marketOf(s), new Date(now)).state === 'open');
-  usePolling(refresh, anyOpen ? LIVE_MS : CLOSED_MS);
+  usePolling(refresh, anyOpen ? (opts.liveMs ?? LIVE_MS) : CLOSED_MS);
 
   return { quotes, lastUpdated };
 }

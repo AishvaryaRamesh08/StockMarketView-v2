@@ -19,12 +19,13 @@ which I wrote by hand during my undergrad degree. v2 was built with AI-assisted 
 | 5 | Paper trading | **Done** |
 | 6 | Gemini chatbot (bring your own key), text then voice | **Done** |
 | 7 | Visual polish, mobile and performance passes, v1-vs-v2 write-up | **Done** |
+| 8 | Usability pass: chart-first toolbar, labelled drawing tools, guided tour, colour and contrast, market ticker | **Done** |
 
 ## v1 vs v2
 
 | v1 (2021) | v2 (2026) |
 |---|---|
-| ![v1: NIFTY 50 daily chart in Dash and Plotly](media/v1-chart.png) | ![v2: Reliance daily chart with moving averages, engulfing markers and RSI](media/v2-chart.png) |
+| ![v1: NIFTY 50 daily chart in Dash and Plotly](media/v1-chart.png) | ![v2: Reliance daily chart with moving averages, engulfing markers, RSI, the drawing rail and the Details column](media/v2-chart.png) |
 
 | v2 Markets page | Pattern track record | What if you had invested | Replay | Phone |
 |---|---|---|---|---|
@@ -104,12 +105,14 @@ against TA-Lib ([results](scripts/talib-check/README.md)).
   15-minute, hourly, daily and weekly by default, each changeable, with synced crosshairs.
 - **Chart-first layout** (like TradingView): on a wide screen one toolbar above the chart (stock search box, period,
   candle interval, Indicators, Compare, Replay, 1 / 4 charts, Image, Share, Details, Paper trade, full screen); on
-  narrower screens two bars. The stock's name, code, exchange, price, change and market status are drawn on the chart
+  narrower screens two bars, each with one job. The toolbar never wraps: buttons keep their size and a long company
+  name shortens with "…". The stock's name, code, exchange, price, change and market status are drawn on the chart
   itself, top left, above the OHLC legend.
 - **Details column**: on wide screens (1280 px and up) the name and price, the plain-English summary, day range,
   volume, 52-week range, market cap, P/E, similar stocks, the pattern track record and the what-if calculator sit in
   a column to the right of the chart, sharing it with Trade and Ask AI, so the chart gets the rest of the window.
-  Close it to bring them back above and below the chart.
+  The Details tab is always beside Trade and Ask AI; below 1280 px it opens as a panel over the page (a bottom
+  sheet on phones), like Trade.
 - **Watchlists**: multiple named lists with live prices, sparklines and pattern badges.
 - **Markets page**: index cards, market breadth, and the NIFTY 500 / S&P 500
   top gainers and losers, refreshed every 2 minutes while the market is open.
@@ -167,14 +170,21 @@ against TA-Lib ([results](scripts/talib-check/README.md)).
   browser's built-in speech recognition and is hidden where the browser lacks it.
 - **Welcome guide**: on the first visit, a compact guide to the three pages and four main features (a bottom sheet
   on phones); choosing Markets or Portfolio goes there, closing it stays on the chart. Reopened from **?**.
+- **Market ticker**: the strip under the top bar scrolls through 16 markets (Indian and US indices, India VIX and VIX,
+  the US 10-year yield, USD/INR, gold, crude oil and Bitcoin); it pauses on hover and stands still for reduced motion.
+  Click any of them to open its chart.
 - **Show me around**: a short tour from the welcome guide (or search: "tour") that spotlights the drawing tools,
   the chart tools, the period bar, the Details column and the IN / US switch, skipping any not on screen.
 - **IN / US switch**: the Market switch in the top bar (with each market's open or closed status) chooses the market for the whole site: the chart goes back
   to the stock you last viewed in that market (the first time, the top of that market's watchlist), and Markets and
   Portfolio show that market. Opening a stock from the
   other market switches with it.
-- **Maximize** (F): only the top bar, chart controls and chart.
-- **Appearance**: dark and light themes, plus a colour-blind-friendly blue/orange palette for up/down.
+- **Full screen** (F, or the button at the end of the toolbar): hides the site's top bar, the market ticker, the
+  watchlist and the side panel, leaving the chart toolbar and the chart. Esc or F brings them back.
+- **Appearance**: dark and light themes, plus a colour-blind-friendly blue/orange palette for up/down. Colour carries
+  meaning: one solid blue button per page (the main action), blue tints for tools, amber for Replay, violet for
+  Ask AI, green and red for gains and losses; text meets WCAG AA contrast in both themes.
+- **Source code link**: the GitHub button in the top bar (and the footer) opens this repository.
 - **Command palette** (Cmd/Ctrl+K): search stocks, or type a command such as "light theme", "show RSI" or "go to markets".
 - **Starts on the chart, remembers your setup**: every visit opens the Chart tab with your last stock, timeframe,
   indicators, layout and appearance. A first-time visitor can choose Markets or Portfolio from the welcome guide instead.
@@ -197,6 +207,7 @@ Yahoo Finance chart + spark endpoints
 - **Incremental refresh:** the chart downloads full history once, then polls a short range (1 day for intraday, 5 days for daily)
   and updates only the last candles in place. v1 re-downloaded everything every 30 seconds.
 - **Batched quotes:** the index strip and the current stock's day change come from one `/api/quotes` request.
+- **Market ticker:** the strip under the top bar scrolls (pauses on hover or focus; still for reduced motion) through 16 markets: NIFTY 50, SENSEX, BANK NIFTY, NIFTY IT, NIFTY Midcap 50, India VIX, S&P 500, NASDAQ, Dow, Russell 2000, VIX, US 10-year yield, USD/INR, gold, crude oil and Bitcoin. The ten extras are one batched request every 2 minutes.
 - **Polls only when useful:** every 30s while the stock's market is open, every 5 minutes when closed, and not at all while the tab is hidden.
 - **Request budget:** one open tab stays under about 6 requests a minute while a market is open. Lists are always
   batched (quotes 20 per request, comparisons in one request), never one request per stock.
