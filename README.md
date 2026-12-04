@@ -8,6 +8,16 @@ This is a rebuild of [StockMarketView v1](https://github.com/AishvaryaRamesh08/S
 which I wrote by hand during my undergrad degree. v2 was built with AI-assisted development (Claude Code); the
 [comparison below](#v1-vs-v2) shows what changed.
 
+## About the developer
+
+Built by **Aishvarya Ramesh**.
+
+- Portfolio: https://aishvaryaramesh08.github.io/
+- LinkedIn: https://www.linkedin.com/in/aishvarya-ramesh/
+- Project code: https://github.com/AishvaryaRamesh08/StockMarketView-v2
+
+On the site, the GitHub button in the top bar opens the same links.
+
 ## Status
 
 | Phase | Scope | State |
@@ -184,7 +194,7 @@ against TA-Lib ([results](scripts/talib-check/README.md)).
 - **Appearance**: dark and light themes, plus a colour-blind-friendly blue/orange palette for up/down. Colour carries
   meaning: one solid blue button per page (the main action), blue tints for tools, amber for Replay, violet for
   Ask AI, green and red for gains and losses; text meets WCAG AA contrast in both themes.
-- **Source code link**: the GitHub button in the top bar (and the footer) opens this repository.
+- **Developer card**: the GitHub button in the top bar opens a small "Developed by" card with links to the developer's portfolio, LinkedIn and this project's code; the footer links the portfolio and the code.
 - **Command palette** (Cmd/Ctrl+K): search stocks, or type a command such as "light theme", "show RSI" or "go to markets".
 - **Starts on the chart, remembers your setup**: every visit opens the Chart tab with your last stock, timeframe,
   indicators, layout and appearance. A first-time visitor can choose Markets or Portfolio from the welcome guide instead.
