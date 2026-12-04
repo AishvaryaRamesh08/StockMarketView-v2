@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { INTERVALS, PERIODS, unsupportedReason, type IntervalId, type PeriodId } from '../lib/ranges.ts';
 
-const INTERVAL_NAMES: Record<IntervalId, string> = {
+export const INTERVAL_NAMES: Record<IntervalId, string> = {
   '1m': '1 min',
   '2m': '2 min',
   '5m': '5 min',

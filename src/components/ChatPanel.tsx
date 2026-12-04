@@ -178,15 +178,19 @@ function ChatSettings({ chat, onDone, canCancel }: { chat: ChatApi; onDone: () =
         <input type="password" value={key} onChange={(e) => setKey(e.target.value)} placeholder="Paste your key" autoComplete="off" spellCheck={false} aria-label="Gemini API key" />
       </label>
 
-      <label className="tp-field">
-        <span className="tp-label">Model</span>
-        <input list="gemini-models" value={model} onChange={(e) => setModel(e.target.value)} spellCheck={false} aria-label="Gemini model" />
-        <datalist id="gemini-models">
-          {SUGGESTED_MODELS.map((m) => (
-            <option key={m} value={m} />
-          ))}
-        </datalist>
-      </label>
+      {/* Most people never need to change the model, so it sits under Advanced. */}
+      <details className="chat-advanced">
+        <summary>Advanced: model ({model})</summary>
+        <label className="tp-field">
+          <span className="tp-label">Gemini model</span>
+          <input list="gemini-models" value={model} onChange={(e) => setModel(e.target.value)} spellCheck={false} aria-label="Gemini model" />
+          <datalist id="gemini-models">
+            {SUGGESTED_MODELS.map((m) => (
+              <option key={m} value={m} />
+            ))}
+          </datalist>
+        </label>
+      </details>
 
       <p className="chat-privacy">
         <svg viewBox="0 0 16 16" aria-hidden>

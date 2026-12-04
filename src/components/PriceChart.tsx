@@ -421,7 +421,9 @@ function PriceChartImpl({
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onUp);
       el.removeEventListener('wheel', onWheel);
-      chart.remove();
+      // Remove on the next frame: a redraw the library already queued (after a resize) would
+      // otherwise run on the disposed chart and throw "Object is disposed".
+      requestAnimationFrame(() => chart.remove());
       chartRef.current = null;
       candleRef.current = null;
       volumeRef.current = null;
@@ -635,9 +637,9 @@ function PriceChartImpl({
     if (active.size) {
       const completed = lastBarLive ? candles.slice(0, -1) : candles;
       const hits = detectPatterns(completed, active as ReadonlySet<PatternId>);
-      // Label only the most recent few; older ones are arrows (named in the legend on hover),
-      // otherwise a year of daily candles turns into a wall of overlapping text.
-      const labelled = new Set(hits.slice(-3));
+      // Label only the most recent one; older ones are arrows (named in the legend on hover).
+      // Recent patterns cluster at the right edge, so even three labels piled on top of each other.
+      const labelled = new Set(hits.slice(-1));
       for (const hit of hits) {
         const def = OVERLAY_BY_ID.get(hit.pattern)!;
         byIndex.set(hit.index, [...(byIndex.get(hit.index) ?? []), hit.pattern]);

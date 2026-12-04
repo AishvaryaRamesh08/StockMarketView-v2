@@ -93,8 +93,8 @@ export function PatternTrackRecord({ symbol, active, onShow }: { symbol: string;
                   <span className="num num-col tr-range">{r.bestReturnPct == null ? '—' : `${formatPct(r.bestReturnPct)} / ${formatPct(r.worstReturnPct)}`}</span>
                   <span className="tr-verdict">
                     <span className={`tr-chip ${v.replace(' ', '-')}`}>{VERDICT[v]}</span>
-                    <button className="link" onClick={() => onShow(r.pattern)} disabled={on}>
-                      {on ? 'On chart' : 'Show on chart'}
+                    <button className={`link tr-toggle ${on ? 'on' : ''}`} onClick={() => onShow(r.pattern)} aria-pressed={on} title={on ? 'Hide this pattern on the chart' : 'Mark this pattern on the chart'}>
+                      {on ? 'Shown on chart ✓' : 'Show on chart'}
                     </button>
                   </span>
                 </div>

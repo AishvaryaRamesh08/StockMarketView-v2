@@ -3,7 +3,7 @@ import { AreaSeries, ColorType, LineStyle, createChart, type UTCTimestamp } from
 import type { PaperApi } from '../hooks/usePaper.ts';
 import { downloadBlob } from '../lib/chartImage.ts';
 import { formatPct, formatPrice } from '../lib/format.ts';
-import { CURRENCY, DEFAULT_BUDGET, openOrders, summarize, type EquityPoint } from '../lib/paper.ts';
+import { CURRENCY, DEFAULT_BUDGET, openOrders, reservedCash, summarize, type EquityPoint } from '../lib/paper.ts';
 import { cssVar, useAppearanceKey } from '../lib/theme.ts';
 import type { MarketId, Quote } from '../lib/types.ts';
 import { PnlBreakdown, TradesSection } from './PortfolioTrades.tsx';
@@ -18,6 +18,8 @@ interface Props {
   onToast: (message: string) => void;
   /** Opens Ask AI and asks it to review this wallet. */
   onAnalyse: (market: MarketId) => void;
+  /** Opens search, to pick a stock to trade. */
+  onSearch: () => void;
 }
 
 const ticker = (s: string) => s.replace(/\.(NS|BO)$/, '');
@@ -51,14 +53,17 @@ function EquityChart({ points, start, currency }: { points: EquityPoint[]; start
 }
 
 /** The paper-trading account for one market: totals, equity curve, holdings, orders, history. */
-export function Portfolio({ market, paper, quotes, onOpen, onToast, onAnalyse }: Props) {
+export function Portfolio({ market, paper, quotes, onOpen, onToast, onAnalyse, onSearch }: Props) {
   const s = paper.state;
   const currency = CURRENCY[market];
   const money = (v: number | null | undefined, digits = 2) => formatPrice(v, currency, digits);
-  const signed = (v: number) => `${v >= 0 ? '+' : '−'}${formatPrice(Math.abs(v), currency)}`;
+  // Zero is neither a gain nor a loss: no sign, no colour.
+  const signed = (v: number) => (Math.abs(v) < 0.005 ? formatPrice(0, currency) : `${v >= 0 ? '+' : '−'}${formatPrice(Math.abs(v), currency)}`);
+  const tone = (v: number) => (Math.abs(v) < 0.005 ? 'flat' : v > 0 ? 'up' : 'down');
   const sum = summarize(s, market, paper.prices);
   const positions = s.positions.filter((p) => p.market === market);
   const working = openOrders(s).filter((o) => o.market === market);
+  const held = reservedCash(s, market, paper.ticks);
   const history = useMemo(() => s.orders.filter((o) => o.market === market && o.status !== 'open').sort((a, b) => (b.filledAt ?? 0) - (a.filledAt ?? 0)), [s.orders, market]);
   const [showAll, setShowAll] = useState(false);
   const fills = useMemo(() => fillsOf(s, market), [s, market]);
@@ -141,29 +146,34 @@ export function Portfolio({ market, paper, quotes, onOpen, onToast, onAnalyse }:
       </header>
 
       <div className="pf-cards">
-        <div className="pf-card main">
+        <div className={`pf-card main tone-${tone(sum.equity - sum.start)}`}>
           <span className="pf-card-label">Account value</span>
           <b className="num">{money(sum.equity)}</b>
-          <span className={`num ${sum.equity >= sum.start ? 'up' : 'down'}`}>
+          <span className={`num ${tone(sum.equity - sum.start)}`}>
             {signed(sum.equity - sum.start)} ({formatPct(sum.totalReturnPct)}) since start
           </span>
         </div>
         <div className="pf-card">
           <span className="pf-card-label">Cash</span>
           <b className="num">{money(sum.cash)}</b>
+          {held > 0.005 && (
+            <span className="pf-card-note num" title="Cash set aside for your open buy orders; the Trade panel shows what is left to spend.">
+              {money(held)} held for {working.filter((o) => o.side === 'buy').length === 1 ? '1 open order' : 'open orders'} · {money(sum.cash - held)} free
+            </span>
+          )}
         </div>
         <div className="pf-card">
           <span className="pf-card-label">Holdings</span>
           <b className="num">{money(sum.holdingsValue)}</b>
         </div>
-        <button className={`pf-card clickable ${breakdown === 'unrealized' ? 'open' : ''}`} onClick={() => toggleBreakdown('unrealized')} aria-expanded={breakdown === 'unrealized'} title="Profit or loss on shares you still hold. Click to see it by holding.">
+        <button className={`pf-card clickable tone-${tone(sum.unrealized)} ${breakdown === 'unrealized' ? 'open' : ''}`} onClick={() => toggleBreakdown('unrealized')} aria-expanded={breakdown === 'unrealized'} title="Profit or loss on shares you still hold. Click to see it by holding.">
           <span className="pf-card-label">Unrealised P&amp;L</span>
-          <b className={`num ${sum.unrealized >= 0 ? 'up' : 'down'}`}>{signed(sum.unrealized)}</b>
+          <b className={`num ${tone(sum.unrealized)}`}>{signed(sum.unrealized)}</b>
           <span className="pf-card-more">By holding ›</span>
         </button>
-        <button className={`pf-card clickable ${breakdown === 'realized' ? 'open' : ''}`} onClick={() => toggleBreakdown('realized')} aria-expanded={breakdown === 'realized'} title="Profit or loss locked in by selling. Click to see it by stock.">
+        <button className={`pf-card clickable tone-${tone(sum.realized)} ${breakdown === 'realized' ? 'open' : ''}`} onClick={() => toggleBreakdown('realized')} aria-expanded={breakdown === 'realized'} title="Profit or loss locked in by selling. Click to see it by stock.">
           <span className="pf-card-label">Realised P&amp;L</span>
-          <b className={`num ${sum.realized >= 0 ? 'up' : 'down'}`}>{signed(sum.realized)}</b>
+          <b className={`num ${tone(sum.realized)}`}>{signed(sum.realized)}</b>
           <span className="pf-card-more">By stock ›</span>
         </button>
       </div>
@@ -194,7 +204,17 @@ export function Portfolio({ market, paper, quotes, onOpen, onToast, onAnalyse }:
           <h2>Holdings</h2>
         </div>
         {positions.length === 0 ? (
-          <p className="empty-note">No holdings. Open any {market === 'IN' ? 'NSE or BSE' : 'US'} stock and use the Trade panel beside the chart.</p>
+          <div className="empty-state">
+            <p className="empty-note">No holdings yet. Pick any {market === 'IN' ? 'NSE or BSE' : 'US'} stock and press Paper trade to buy it with virtual money.</p>
+            <div className="empty-actions">
+              <button className="btn primary" onClick={onSearch}>
+                Search a stock
+              </button>
+              <button className="btn" onClick={() => onOpen(market === 'IN' ? 'RELIANCE.NS' : 'AAPL')}>
+                Try {market === 'IN' ? 'Reliance' : 'Apple'}
+              </button>
+            </div>
+          </div>
         ) : (
           <div className="pt-table">
             <div className="pt-row pt-head">
@@ -336,7 +356,7 @@ export function Portfolio({ market, paper, quotes, onOpen, onToast, onAnalyse }:
               </button>
             </span>
           ) : (
-            <button className="btn" onClick={() => setConfirmReset(true)}>
+            <button className="btn danger-ghost" onClick={() => setConfirmReset(true)}>
               Reset account…
             </button>
           )}

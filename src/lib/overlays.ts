@@ -59,7 +59,7 @@ export const OVERLAYS: OverlayDef[] = [
 
 export const OVERLAY_BY_ID = new Map(OVERLAYS.map((o) => [o.id, o]));
 
-export const DEFAULT_OVERLAYS: OverlayId[] = ['sma50', 'sma200', 'bullishEngulfing', 'bearishEngulfing', 'dividends'];
+export const DEFAULT_OVERLAYS: OverlayId[] = ['sma20', 'sma50', 'bullishEngulfing', 'bearishEngulfing', 'dividends'];
 
 export const PATTERN_IDS = OVERLAYS.filter((o) => o.group === 'Candlestick patterns').map((o) => o.id as PatternId);
 

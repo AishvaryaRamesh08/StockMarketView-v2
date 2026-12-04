@@ -92,7 +92,11 @@ export function ReplayBar({ r, name, intervalLabel, intraday, currency, onExit }
 
           <div className="rp-account">
             <div>
-              <span className="pf-card-label">Practice cash</span>
+              <InfoTip text="Replay has its own practice cash, separate from your Portfolio, and it resets when you start from a new date.">
+                <span className="pf-card-label help" tabIndex={0}>
+                  Practice cash
+                </span>
+              </InfoTip>
               <b className="num">{money(a.cash)}</b>
             </div>
             <div>
@@ -118,7 +122,10 @@ export function ReplayBar({ r, name, intervalLabel, intraday, currency, onExit }
               <b className={`num ${hold >= 0 ? 'up' : 'down'}`}>{formatPct(hold)}</b>
             </div>
             <div className="rp-ticket">
-              <input type="number" min={1} step={1} value={qty} onChange={(e) => setQty(e.target.value)} aria-label="Shares" />
+              <label className="rp-qty">
+                <span>Shares</span>
+                <input type="number" min={1} step={1} value={qty} onChange={(e) => setQty(e.target.value)} />
+              </label>
               {!r.canTrade && (
                 <button className="link" onClick={r.toLatest}>
                   Back to latest candle to trade

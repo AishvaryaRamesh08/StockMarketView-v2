@@ -8,6 +8,7 @@ import type { OverlayId } from '../lib/overlays.ts';
 import { PriceChart } from './PriceChart.tsx';
 
 import type { Frame } from '../lib/frames.ts';
+import { INTERVAL_NAMES } from './ChartToolbar.tsx';
 export { DEFAULT_FRAMES, type Frame } from '../lib/frames.ts';
 
 /**
@@ -37,7 +38,7 @@ function Pane({ symbol, frame, index, overlays, quote, onChange }: { symbol: str
         <select value={frame.interval} onChange={(e) => onChange({ ...frame, interval: e.target.value as IntervalId })} aria-label={`Chart ${index + 1} interval`}>
           {INTERVALS.map((i) => (
             <option key={i.id} value={i.id} disabled={!!unsupportedReason(frame.period, i.id)}>
-              {i.label} candles
+              {INTERVAL_NAMES[i.id]}
             </option>
           ))}
         </select>

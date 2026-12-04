@@ -23,6 +23,8 @@ interface Props {
   actions?: PaletteAction[];
   onClose: () => void;
   onSelect: (symbol: string) => void;
+  /** Symbols not to offer, e.g. the stock already on the chart when comparing. */
+  exclude?: string[];
 }
 
 const MODE_TITLE: Record<SearchMode, (ctx?: string) => string | null> = {
@@ -68,7 +70,7 @@ export function commandsFirst(results: Array<{ base: string }>, query: string): 
 
 type Item = { kind: 'action'; action: PaletteAction } | { kind: 'symbol'; entry: SymbolEntry };
 
-export function SearchPalette({ open, mode = 'chart', context, actions, onClose, onSelect }: Props) {
+export function SearchPalette({ open, mode = 'chart', context, actions, onClose, onSelect, exclude }: Props) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<MarketFilter>('ALL');
   const [entries, setEntries] = useState<SymbolEntry[] | null>(null);
@@ -128,12 +130,15 @@ export function SearchPalette({ open, mode = 'chart', context, actions, onClose,
     };
   }, [wantLive, q]);
 
+  const excludeKey = (exclude ?? []).join(',');
   const results: SymbolEntry[] = useMemo(() => {
-    if (!wantLive || live.query !== q) return local;
+    const skip = new Set(excludeKey ? excludeKey.split(',') : []);
+    const keep = (e: SymbolEntry) => !skip.has(e.symbol);
+    if (!wantLive || live.query !== q) return local.filter(keep);
     const have = new Set(local.map((e) => e.symbol));
     const extra = live.entries.filter((e) => !have.has(e.symbol) && (filter === 'ALL' || e.market === filter));
-    return [...local, ...extra];
-  }, [local, live, q, wantLive, filter]);
+    return [...local, ...extra].filter(keep);
+  }, [local, live, q, wantLive, filter, excludeKey]);
 
   // Commands go first, unless the query is exactly a ticker: typing "TCS" + Enter must open TCS.
   const items: Item[] = useMemo(() => {
@@ -207,7 +212,7 @@ export function SearchPalette({ open, mode = 'chart', context, actions, onClose,
           ))}
           <span className="palette-hint">
             <kbd>↑</kbd>
-            <kbd>↓</kbd> to move · <kbd>Enter</kbd> to open · <kbd>Tab</kbd> to switch market{mode === 'chart' && (
+            <kbd>↓</kbd> to move · <kbd>Enter</kbd> to {mode === 'chart' ? 'open' : 'add'} · <kbd>Tab</kbd> to switch market{mode === 'chart' && (
               <>
                 {' '}
                 · <kbd>&gt;</kbd> all commands
@@ -254,8 +259,9 @@ export function SearchPalette({ open, mode = 'chart', context, actions, onClose,
                   </li>
                 ) : (
                   <li {...rowProps} className={`palette-row ${i === cursor ? 'selected' : ''}`}>
-                    <span className="palette-symbol">{item.entry.base}</span>
-                    <span className="palette-name">{item.entry.name}</span>
+                    {/* Indices by name (NIFTY 50), not Yahoo's code (NSEI). */}
+                    <span className="palette-symbol">{item.entry.kind === 'i' ? item.entry.name : item.entry.base}</span>
+                    <span className="palette-name">{item.entry.kind === 'i' ? item.entry.base : item.entry.name}</span>
                     <span className="palette-tags">
                       {item.entry.kind !== 's' && <span className="badge subtle">{KIND_LABEL[item.entry.kind]}</span>}
                       <span className={`badge market-${item.entry.market}`}>{item.entry.exchange === 'US' ? 'US' : item.entry.exchange}</span>

@@ -28,6 +28,13 @@
   --up-vol: rgba(34, 195, 142, 0.35);
   --down-vol: rgba(242, 85, 90, 0.35);
   --warn: #f0b429;
+  /* Solid Buy / Sell buttons with white text (4.9:1 and 5.2:1); --up/--down stay for candles and text. */
+  --up-fill: #12805c;
+  --down-fill: #c7383e;
+  /* Ask AI has a colour of its own: violet, used nowhere else. */
+  --ai: #a78bfa;
+  --ai-soft: rgba(167, 139, 250, 0.14);
+  --ai-border: rgba(167, 139, 250, 0.45);
 
   --tooltip-bg: #283041;
   --badge-in: #ffad5c;
@@ -48,7 +55,7 @@
   --border-strong: #c6ccd7;
   --text-1: #141922;
   --text-2: #4a5466;
-  --text-3: #626c80;
+  --text-3: #566074;
   --accent: #2f6bff;
   --accent-fill: #2a5fe6;
   --accent-soft: rgba(47, 107, 255, 0.12);
@@ -56,16 +63,22 @@
   --grid: rgba(20, 25, 34, 0.06);
   --crosshair: rgba(20, 25, 34, 0.4);
 
-  --up: #0d9668;
-  --down: #d93a40;
-  --up-soft: rgba(13, 150, 104, 0.13);
-  --down-soft: rgba(217, 58, 64, 0.12);
-  --up-vol: rgba(13, 150, 104, 0.35);
-  --down-vol: rgba(217, 58, 64, 0.35);
-  --warn: #b7791f;
+  /* Dark enough to read as text on white and on their own tints (AA). */
+  --up: #0a7a55;
+  --down: #c22f35;
+  --up-soft: rgba(10, 122, 85, 0.1);
+  --down-soft: rgba(194, 47, 53, 0.09);
+  --up-vol: rgba(10, 122, 85, 0.32);
+  --down-vol: rgba(194, 47, 53, 0.32);
+  --warn: #9a6212;
+  --up-fill: #0a7a55;
+  --down-fill: #c22f35;
+  --ai: #6d4ae0;
+  --ai-soft: rgba(109, 74, 224, 0.1);
+  --ai-border: rgba(109, 74, 224, 0.4);
 
   --tooltip-bg: #ffffff;
-  --badge-in: #c2610c;
+  --badge-in: #a8530a;
   --shadow: 0 20px 50px rgba(20, 25, 34, 0.18);
 }
 
@@ -77,15 +90,19 @@
   --down-soft: rgba(242, 140, 40, 0.16);
   --up-vol: rgba(74, 157, 248, 0.38);
   --down-vol: rgba(242, 140, 40, 0.38);
+  --up-fill: #1f6fd0;
+  --down-fill: #a85400;
 }
 
 :root[data-theme='light'][data-palette='cb'] {
   --up: #1f6fd0;
-  --down: #d2690a;
-  --up-soft: rgba(31, 111, 208, 0.13);
-  --down-soft: rgba(210, 105, 10, 0.13);
+  --down: #b35a08;
+  --up-soft: rgba(31, 111, 208, 0.12);
+  --down-soft: rgba(179, 90, 8, 0.12);
   --up-vol: rgba(31, 111, 208, 0.35);
-  --down-vol: rgba(210, 105, 10, 0.35);
+  --down-vol: rgba(179, 90, 8, 0.35);
+  --up-fill: #1f6fd0;
+  --down-fill: #a85400;
 }
 
 * {
@@ -6288,4 +6305,407 @@ button.pt-row:hover {
   .welcome-buttons .btn {
     flex: 1;
   }
+}
+
+/* ================================================================ Colour with meaning
+   One solid blue per screen (the main action); everything else that is "selected" is a tint.
+   Blue = tools, amber = replay mode, violet = AI, green / red = gain and loss. */
+.view-tabs button,
+.view-tabs button:not(.active) {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  color: var(--text-2);
+}
+
+.view-tabs button:not(.active):hover {
+  background: var(--surface-2);
+  border-color: var(--border-strong);
+  color: var(--text-1);
+}
+
+.view-tabs button.active {
+  background: var(--accent-soft);
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  color: var(--accent-text);
+  box-shadow: none;
+}
+
+.view-tabs button.active .view-sym {
+  color: var(--accent-text);
+  opacity: 0.8;
+}
+
+.chip.active {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent) inset;
+}
+
+/* Paper trade: the one solid button on the chart page. Flat, no glow. */
+.tool-btn.trade-btn,
+.tool-btn.trade-btn:hover:not(:disabled) {
+  background: var(--accent-fill);
+  box-shadow: none;
+  filter: none;
+}
+
+.tool-btn.trade-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent-fill) 88%, #fff);
+}
+
+.tool-btn.trade-btn.pressed {
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  color: var(--accent-text);
+}
+
+/* Ask AI: violet tint everywhere; pressed only while its panel is open. */
+.ask-ai-btn,
+.ask-ai-btn.analyse-btn {
+  background: var(--ai-soft);
+  border: 1px solid var(--ai-border);
+  color: var(--text-1);
+}
+
+.ask-ai-btn svg {
+  fill: var(--ai);
+}
+
+.ask-ai-btn:hover {
+  border-color: var(--ai);
+}
+
+.ask-ai-btn.pressed {
+  background: color-mix(in srgb, var(--ai) 26%, var(--surface-1));
+  border-color: var(--ai);
+  color: var(--text-1);
+}
+
+.ask-ai-btn.pressed svg {
+  fill: var(--ai);
+}
+
+.side-tabs button[aria-selected='true']:last-of-type {
+  color: inherit;
+}
+
+/* Selected stock in the watchlist. */
+.wl-row.active {
+  background: var(--accent-soft);
+  border-left-color: var(--accent);
+}
+
+/* Words with an explanation: a coloured dotted underline says "hover or tap me". */
+.help,
+.quote-stats dt .infotip-anchor span {
+  border-bottom: 1px dotted color-mix(in srgb, var(--accent) 65%, transparent);
+}
+
+/* Markets: gainers and losers carry their meaning on the card. */
+.movers[aria-labelledby='mv-gainers'] {
+  border-top: 3px solid var(--up);
+}
+
+.movers[aria-labelledby='mv-losers'] {
+  border-top: 3px solid var(--down);
+}
+
+.movers[aria-labelledby='mv-gainers'] .card-head h2 {
+  color: var(--up);
+}
+
+.movers[aria-labelledby='mv-losers'] .card-head h2 {
+  color: var(--down);
+}
+
+/* Portfolio: gain and loss are felt on the card, not just read; zero stays neutral. */
+.pf-card.tone-up {
+  background: color-mix(in srgb, var(--up) 7%, var(--surface-1));
+  border-color: color-mix(in srgb, var(--up) 30%, var(--border));
+}
+
+.pf-card.tone-down {
+  background: color-mix(in srgb, var(--down) 7%, var(--surface-1));
+  border-color: color-mix(in srgb, var(--down) 30%, var(--border));
+}
+
+.num.flat {
+  color: var(--text-2);
+}
+
+.pf-card .pf-card-note {
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Destructive actions say so before they are clicked. */
+.btn.danger-ghost {
+  background: none;
+  border-color: color-mix(in srgb, var(--down) 45%, transparent);
+  color: var(--down);
+}
+
+.btn.danger-ghost:hover {
+  background: var(--down-soft);
+}
+
+.btn.danger-btn {
+  background: var(--down-fill);
+  border-color: var(--down-fill);
+}
+
+/* ================================================================ Readability */
+.tp-side.buy.active,
+.tp-submit.buy {
+  background: var(--up-fill);
+  border-color: var(--up-fill);
+  color: #fff;
+}
+
+.tp-side.sell.active,
+.tp-submit.sell {
+  background: var(--down-fill);
+  border-color: var(--down-fill);
+  color: #fff;
+}
+
+.pattern-badge {
+  font-size: 11px;
+}
+
+.welcome-foot > span {
+  font-size: 12.5px;
+}
+
+@media (max-width: 860px) {
+  .quote-stats dt {
+    font-size: 11.5px;
+  }
+}
+
+.card-sub {
+  max-width: 78ch;
+  text-wrap: pretty;
+}
+
+.card h2,
+.similar h2 {
+  text-wrap: balance;
+}
+
+.welcome-features li {
+  text-wrap: pretty;
+}
+
+/* ================================================================ Buttons: hover, press, disabled */
+.btn {
+  color: var(--text-1);
+  transition:
+    background-color 0.12s ease-out,
+    border-color 0.12s ease-out,
+    transform 0.1s ease-out;
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--surface-3);
+}
+
+.btn.primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent-fill) 88%, #fff);
+}
+
+.btn.ghost:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+
+.btn:active:not(:disabled),
+.tool-btn:active:not(:disabled),
+.chip:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.btn:disabled,
+.btn.primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.tp-submit.buy:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--up-fill) 88%, #fff);
+}
+
+.tp-submit.sell:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--down-fill) 88%, #fff);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn:active:not(:disabled),
+  .tool-btn:active:not(:disabled),
+  .chip:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* ================================================================ Touch and small targets */
+.wl-remove {
+  width: 24px;
+  height: 24px;
+  font-size: 15px;
+}
+
+.sort-head {
+  min-height: 24px;
+}
+
+@media (pointer: coarse) {
+  .wl-remove {
+    opacity: 1;
+    width: 32px;
+    height: 32px;
+  }
+
+  .chart-footbar .chip,
+  .chart-footbar .interval-select select,
+  .actions-row .tool-btn,
+  .actions-row .layout-toggle button,
+  .chart-actions.row .draw-tools .icon-btn,
+  .chart-footbar .share-tools .tool-btn {
+    min-height: 40px;
+    min-width: 40px;
+  }
+
+  .chart-footbar .period-chips {
+    overflow-x: auto;
+  }
+}
+
+/* ================================================================ Scroll cues */
+.index-strip {
+  mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+}
+
+.similar-row {
+  padding: 2px;
+  margin: -2px;
+}
+
+.news-list {
+  mask-image: linear-gradient(#000 calc(100% - 36px), transparent);
+}
+
+@media (max-width: 1180px) {
+  .news-list {
+    mask-image: none;
+  }
+}
+
+@container workspace (max-width: 940px) {
+  .news-list {
+    mask-image: none;
+  }
+}
+
+/* Toasts sit above the bar under the chart, not on the time axis. */
+.toast {
+  bottom: 72px;
+}
+
+/* ================================================================ Skip link */
+.skip-link {
+  position: fixed;
+  left: 12px;
+  top: -60px;
+  z-index: 200;
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-fill);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  top: 10px;
+}
+
+/* ================================================================ Replay inputs, styled like the trade panel */
+.rp-date input,
+.rp-qty input {
+  height: 34px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text-1);
+  font: inherit;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color-scheme: inherit;
+}
+
+.rp-date input {
+  width: 150px;
+}
+
+.rp-qty {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+
+.rp-qty input {
+  width: 80px;
+}
+
+.rp-date input:focus,
+.rp-qty input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+/* Working orders: the placed time sits under the stock, so its sort button sits under "Stock" too. */
+.pt-row.orders .sort-pair {
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tr-toggle.on {
+  color: var(--text-2);
+}
+
+.chat-advanced summary {
+  cursor: pointer;
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+
+.chat-advanced[open] summary {
+  margin-bottom: 8px;
+}
+
+/* Selected options in segmented controls are tints too, so the page's one solid button stands out. */
+.segmented button.active {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent) inset;
+}
+
+.tool-btn.trade-btn.pressed:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 22%, var(--surface-1));
+  color: var(--accent-text);
 }

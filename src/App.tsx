@@ -689,7 +689,7 @@ export function App() {
         onCompare={(s) => update((p) => ({ compare: p.compare.includes(s) ? p.compare.filter((c) => c !== s) : [...p.compare, s].slice(0, MAX_COMPARE) }))}
       />
       <Suspense fallback={null}>
-        <PatternTrackRecord symbol={symbol} active={overlays} onShow={(id) => !overlays.has(id) && toggleOverlay(id)} />
+        <PatternTrackRecord symbol={symbol} active={overlays} onShow={toggleOverlay} />
         <WhatIf key={symbol} symbol={symbol} currency={quote?.currency ?? (marketOf(symbol) === 'IN' ? 'INR' : 'USD')} />
       </Suspense>
     </>
@@ -697,6 +697,9 @@ export function App() {
 
   return (
     <div className={`app ${focusMode ? 'focus-mode' : ''}`}>
+      <a className="skip-link" href="#content">
+        Skip to {prefs.view === 'chart' ? 'chart' : 'content'}
+      </a>
       <header className="topbar">
         <button
           className="icon-btn sidebar-toggle"
@@ -750,9 +753,9 @@ export function App() {
 
         <div className="topbar-status">
           <button
-            className={`ask-ai-btn ${prefs.tradeOpen && sideTab === 'chat' ? 'pressed' : ''} ${attention ? 'attention' : ''}`}
+            className={`ask-ai-btn ${tradeVisible && sideTab === 'chat' ? 'pressed' : ''} ${attention ? 'attention' : ''}`}
             onClick={() => (prefs.view !== 'chart' && prefs.tradeOpen && prefs.sideTab === 'chat' ? update({ tradeOpen: false }) : openSide('chat'))}
-            aria-pressed={prefs.tradeOpen && sideTab === 'chat'}
+            aria-pressed={tradeVisible && sideTab === 'chat'}
             title="Ask AI: draw charts and explain them from plain English or voice (uses your own Gemini key)"
           >
             <svg viewBox="0 0 20 20" aria-hidden>
@@ -780,11 +783,11 @@ export function App() {
         {prefs.sidebar && !focusMode && <div className="sidebar-desktop">{panel()}</div>}
 
         {prefs.view === 'markets' ? (
-          <main className="workspace">
+          <main className="workspace" id="content" tabIndex={-1}>
             <MarketPulse market={prefs.market} onOpen={openFromPulse} />
           </main>
         ) : prefs.view === 'portfolio' ? (
-          <main className="workspace">
+          <main className="workspace" id="content" tabIndex={-1}>
             <Suspense fallback={<div className="skeleton" style={{ height: 320 }} />}>
             <Portfolio
               market={prefs.market}
@@ -792,6 +795,7 @@ export function App() {
               quotes={quotes}
               onOpen={selectSymbol}
               onToast={setToast}
+              onSearch={() => setSearch('chart')}
               onAnalyse={(m) => {
                 update({ tradeOpen: true, sideTab: 'chat' });
                 if (chat.hasKey && !chat.busy) chat.send(`Analyse my ${m === 'IN' ? 'India (₹)' : 'US ($)'} paper portfolio: what's doing well and what isn't?`);
@@ -800,7 +804,7 @@ export function App() {
             </Suspense>
           </main>
         ) : (
-        <main className="workspace">
+        <main className="workspace" id="content" tabIndex={-1}>
           {replay && (
             <Suspense fallback={null}>
             <ReplayBar
@@ -985,6 +989,7 @@ export function App() {
               {replay ? (
                 replay.status === 'ready' ? (
                   <PriceChart
+                    key="replay"
                     candles={replay.visible}
                     version={`replay:${symbol}:${interval}:${replay.session}`}
                     timezone={timezone}
@@ -1037,6 +1042,7 @@ export function App() {
                     </div>
                   )}
                   <PriceChart
+                    key="live"
                     candles={chart.candles}
                     version={chart.version}
                     timezone={timezone}
@@ -1180,7 +1186,7 @@ export function App() {
 
       {touring && <Tour steps={tourSteps} onDone={() => setTouring(false)} />}
 
-      <SearchPalette open={search != null} actions={actions} mode={search ?? 'chart'} context={search === 'watchlist' ? wl.active.name : undefined} onClose={() => setSearch(null)} onSelect={onSearchSelect} />
+      <SearchPalette open={search != null} actions={actions} mode={search ?? 'chart'} exclude={search === 'compare' ? [symbol, ...prefs.compare] : search === 'watchlist' ? wl.active.symbols : undefined} context={search === 'watchlist' ? wl.active.name : undefined} onClose={() => setSearch(null)} onSelect={onSearchSelect} />
     </div>
   );
 }
