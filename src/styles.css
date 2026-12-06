@@ -876,20 +876,6 @@ kbd {
   min-height: 0;
 }
 
-.body.with-sidebar {
-  grid-template-columns: 300px minmax(0, 1fr);
-}
-
-.sidebar-desktop {
-  border-right: 1px solid var(--border);
-  background: var(--surface-1);
-  min-height: 0;
-  position: sticky;
-  top: var(--topbar-h, 57px);
-  height: calc(100vh - var(--topbar-h, 57px));
-  overflow: hidden;
-}
-
 .icon-btn {
   display: inline-flex;
   align-items: center;
@@ -1546,13 +1532,6 @@ kbd {
 }
 
 /* ------------------------------------------------------------- mobile sheet */
-.sheet-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 40;
-  background: rgba(5, 7, 11, 0.55);
-  animation: fade 0.12s ease-out;
-}
 
 .sheet {
   position: absolute;
@@ -1583,13 +1562,6 @@ kbd {
 }
 
 @media (max-width: 1023px) {
-  .body.with-sidebar {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .sidebar-desktop {
-    display: none;
-  }
 
   .mtf {
     grid-template-columns: minmax(0, 1fr);
@@ -2444,10 +2416,6 @@ button.pf-row:hover {
   grid-template-columns: minmax(0, 1fr) 320px;
 }
 
-.body.with-sidebar.with-trade {
-  grid-template-columns: 300px minmax(0, 1fr) 320px;
-}
-
 .trade-dock {
   border-left: 1px solid var(--border);
   background: var(--surface-1);
@@ -2799,13 +2767,8 @@ button.pt-row:hover {
 
 /* ------------------------------------------------------------- responsive */
 @media (max-width: 1279px) {
-  .body.with-trade,
-  .body.with-sidebar.with-trade {
+  .body.with-trade {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .body.with-sidebar.with-trade {
-    grid-template-columns: 300px minmax(0, 1fr);
   }
 
   /* Below desktop width the trade panel slides over the page. */
@@ -2837,12 +2800,6 @@ button.pt-row:hover {
 
   .pf-card.main {
     grid-column: 1 / -1;
-  }
-}
-
-@media (max-width: 1023px) {
-  .body.with-sidebar.with-trade {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -7500,10 +7457,6 @@ button.pt-row:hover {
   .body.with-trade {
     grid-template-columns: minmax(0, 1fr) var(--side-w, 320px);
   }
-
-  .body.with-sidebar.with-trade {
-    grid-template-columns: 300px minmax(0, 1fr) var(--side-w, 320px);
-  }
 }
 
 .trade-dock {
@@ -7594,4 +7547,39 @@ button.pt-row:hover {
 
 .details-watchlist .wl-list {
   min-height: 0;
+}
+
+/* "Opens in 5h 14m" beside each market only on very wide screens (it's in the tooltip too);
+   otherwise it pushes the top bar past the window edge. */
+@media (max-width: 1799px) {
+  .market-switch-group .status-next {
+    display: none;
+  }
+}
+
+/* Markets and Portfolio: Details is just the watchlist, so it takes the whole panel. */
+.details-split.watchlist-only .details-watchlist {
+  flex: 1;
+  max-height: none;
+  border-bottom: none;
+}
+
+/* Phones: the drawing row stays inside the screen; on touch screens its bigger buttons scroll
+   sideways within the row instead of widening the page. */
+.workspace.chart-view .actions-row > .chart-actions.row {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.chart-actions.row .draw-tools {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+@media (pointer: coarse) {
+  .chart-actions.row .draw-tools .icon-btn {
+    min-width: 36px;
+    flex: none;
+  }
 }

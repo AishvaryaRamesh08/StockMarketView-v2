@@ -1,11 +1,11 @@
 import { useEffect } from 'react';
 
 /**
- * The watchlist sidebar and the side panel stick under the top bar. Their height must be the
+ * The side panel sticks under the top bar. Their height must be the
  * space actually left in the window: less while the index strip is still on screen, more once
  * the page scrolls. CSS alone can't know that, so this sets --topbar-h and each panel's height.
  */
-export function useStickyPanels(selectors = '.sidebar-desktop, .trade-dock') {
+export function useStickyPanels(selectors = '.trade-dock') {
   useEffect(() => {
     let frame = 0;
     const fit = () => {

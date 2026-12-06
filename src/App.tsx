@@ -76,7 +76,6 @@ interface Prefs {
   compareScale: CompareScale;
   layout: Layout;
   frames: Frame[];
-  sidebar: boolean;
   view: View;
   /** The market chosen with the IN / US pills: it drives the chart, Markets and Portfolio together. */
   market: MarketId;
@@ -116,7 +115,6 @@ const DEFAULT_PREFS: Prefs = {
   compareScale: 'change',
   layout: 'single',
   frames: DEFAULT_FRAMES,
-  sidebar: true,
   // Every visit starts on the chart. A first-time visitor can pick Markets or Portfolio from the
   // welcome guide instead; a link that names a page (?v=markets) opens that page.
   view: 'chart',
@@ -140,7 +138,6 @@ function loadPrefs(): Prefs {
   if (Array.isArray(raw.compare)) p.compare = raw.compare.filter((s): s is string => typeof s === 'string').slice(0, MAX_COMPARE);
   if (raw.layout === 'single' || raw.layout === 'multi') p.layout = raw.layout;
   if (Array.isArray(raw.frames) && raw.frames.length >= 1 && raw.frames.every((f) => isPeriodId(f?.period) && isIntervalId(f?.interval))) p.frames = upgradeFrames(raw.frames as Frame[]);
-  if (typeof raw.sidebar === 'boolean') p.sidebar = raw.sidebar;
   // The last-used tab is deliberately not restored: returning visitors also start on the chart.
   if (typeof raw.tradeOpen === 'boolean') p.tradeOpen = raw.tradeOpen;
   if (typeof raw.details === 'boolean') p.details = raw.details;
@@ -185,7 +182,6 @@ function linkFor(p: Prefs): string {
   );
 }
 
-const isNarrow = () => typeof window !== 'undefined' && window.matchMedia('(max-width: 1023px)').matches;
 
 export function App() {
   const [prefs, setPrefs] = useState<Prefs>(() => {
@@ -197,7 +193,6 @@ export function App() {
   const prefsRef = useRef(prefs);
   prefsRef.current = prefs;
   const [search, setSearch] = useState<SearchMode | null>(null);
-  const [sheetOpen, setSheetOpen] = useState(false);
   const { symbol, period, interval, layout } = prefs;
   const overlays = useMemo(() => new Set(prefs.overlays), [prefs.overlays]);
   const intraday = isIntraday(interval);
@@ -345,7 +340,6 @@ export function App() {
   const selectSymbol = useCallback(
     (s: string) => {
       siteActions.openChart(prefsRef.current, s);
-      setSheetOpen(false);
     },
     [siteActions],
   );
@@ -507,7 +501,7 @@ export function App() {
       prefs.layout === 'single'
         ? { id: 'layout', label: 'Multi-timeframe view (four charts)', keywords: 'layout mtf split', run: () => update({ view: 'chart', layout: 'multi' }) }
         : { id: 'layout', label: 'Single chart view', keywords: 'layout one', run: () => update({ view: 'chart', layout: 'single' }) },
-      { id: 'sidebar', label: prefs.sidebar ? 'Hide watchlist' : 'Show watchlist', keywords: 'sidebar panel', run: () => update((p) => ({ sidebar: !p.sidebar })) },
+      { id: 'watchlist', label: 'Show watchlist and details', keywords: 'sidebar panel watchlist details', run: () => { update({ view: 'chart', details: true, tradeOpen: false }); setDetailsSheet(true); } },
       { id: 'compare', label: 'Compare with another stock…', keywords: 'overlay versus vs', run: () => setTimeout(() => setSearch('compare'), 0) },
       { id: 'watch', label: watched ? `Remove ${symbol} from watchlist` : `Add ${symbol} to watchlist`, keywords: 'star save follow', run: () => wl.toggle(symbol) },
       { id: 'clear', label: 'Remove all indicators', keywords: 'clear overlays reset', run: () => update({ overlays: [] }) },
@@ -586,8 +580,10 @@ export function App() {
   );
 
   // The side panel: Trade needs a stock on screen; Chat works from any page.
-  const tradeVisible = prefs.tradeOpen && (prefs.view === 'chart' || prefs.sideTab === 'chat');
-  const sideTab = prefs.view === 'chart' ? prefs.sideTab : 'chat';
+  // The side panel is the same on every tab: Details (the watchlist, plus the selected stock's
+  // information on the Chart tab), Trade (the selected stock) and Ask AI.
+  const tradeVisible = prefs.tradeOpen;
+  const sideTab = prefs.sideTab;
   const openSide = (tab: 'trade' | 'chat') => update((p) => ({ tradeOpen: !(p.tradeOpen && p.sideTab === tab), sideTab: tab }));
   const focusMode = focus && prefs.view === 'chart';
   const replaying = replayOn && prefs.view === 'chart' && layout === 'single';
@@ -595,19 +591,17 @@ export function App() {
   // Wide screens: the stock's numbers live in a Details column on the right, keeping the space
   // above the chart to the name and price. Trade and Ask AI share that column as tabs.
   const wide = useMediaQuery(WIDE_QUERY);
-  const detailsOn = wide && prefs.view === 'chart' && prefs.details && !focusMode && !replay;
-  const sheetOn = !wide && detailsSheet && prefs.view === 'chart' && !replay;
+  const detailsOn = wide && prefs.details && !focusMode && !replay;
+  const sheetOn = !wide && detailsSheet && !replay;
+  const onChart = prefs.view === 'chart';
   const detailsShown = (detailsOn || sheetOn) && !tradeVisible;
-  // Details is always offered beside Trade and Ask AI on the chart page, even after its column was closed.
-  const detailsTab = prefs.view === 'chart' && !replay && !focusMode;
+  // Details is always offered beside Trade and Ask AI, even after its column was closed.
+  const detailsTab = !replay && !focusMode;
   const closeSide = () => {
     setDetailsSheet(false);
     update({ tradeOpen: false });
   };
   const sideVisible = tradeVisible || detailsShown;
-  // Wide chart page with the Details column: the watchlist moves into that column (as on
-  // TradingView), so the chart gets the left sidebar's 300px.
-  const showLeftWatchlist = prefs.sidebar && !focusMode && !detailsOn;
   const sideActive: 'details' | 'trade' | 'chat' = tradeVisible ? sideTab : 'details';
   const replayTrades = useMemo<TradeMark[]>(() => (replay ? replay.account.trades.map((t) => ({ t: t.t, side: t.side, qty: t.qty })) : []), [replay?.account.trades]);
   const replayLines = useMemo<TradeLine[]>(() => (replay && replay.account.qty ? [{ price: replay.account.avg, title: `Avg cost (${replay.account.qty})`, kind: 'avg' }] : []), [replay?.account.qty, replay?.account.avg]);
@@ -788,7 +782,7 @@ export function App() {
         <div className="topbar-status">
           <button
             className={`ask-ai-btn ${tradeVisible && sideTab === 'chat' ? 'pressed' : ''} ${attention ? 'attention' : ''}`}
-            onClick={() => (prefs.view !== 'chart' && prefs.tradeOpen && prefs.sideTab === 'chat' ? update({ tradeOpen: false }) : openSide('chat'))}
+            onClick={() => openSide('chat')}
             aria-pressed={tradeVisible && sideTab === 'chat'}
             title="Ask AI: draw charts and explain them from plain English or voice (uses your own Gemini key)"
           >
@@ -809,23 +803,19 @@ export function App() {
             <MarketStatusPill market="IN" selected={prefs.market === 'IN'} onSelect={() => chooseMarket('IN')} />
             <MarketStatusPill market="US" selected={prefs.market === 'US'} onSelect={() => chooseMarket('US')} />
           </div>
+          {/* Opens the side panel's Details tab, with the watchlist at the top, on every tab. */}
+          {!replay && (
           <button
             className="icon-btn sidebar-toggle"
             onClick={() => {
-              // The one button for the side panel. On the chart page it opens Details, with the
-              // watchlist at the top (a column on wide screens, a panel over the page otherwise);
-              // on Markets and Portfolio it shows or hides the watchlist.
-              if (prefs.view === 'chart' && !focusMode && !replay) {
-                if (detailsShown) {
-                  if (wide) update({ details: false });
-                  else closeSide();
-                } else if (wide) update({ details: true, tradeOpen: false });
-                else {
-                  setDetailsSheet(true);
-                  update({ tradeOpen: false });
-                }
-              } else if (isNarrow()) setSheetOpen((o) => !o);
-              else update((p) => ({ sidebar: !p.sidebar }));
+              if (detailsShown) {
+                if (wide) update({ details: false });
+                else closeSide();
+              } else if (wide) update({ details: true, tradeOpen: false });
+              else {
+                setDetailsSheet(true);
+                update({ tradeOpen: false });
+              }
             }}
             aria-pressed={detailsShown}
             aria-label="Watchlist and details"
@@ -835,13 +825,13 @@ export function App() {
               <path d="M2.5 4h7M2.5 8h7M2.5 12h5M12.5 3.2l.9 1.8 2 .3-1.4 1.4.3 2-1.8-.9-1.8.9.3-2L9.6 5.3l2-.3z" />
             </svg>
           </button>
+          )}
         </div>
       </header>
 
       {!focusMode && <IndexStrip quotes={quotes} active={symbol} onSelect={selectSymbol} />}
 
-      <div className={`body ${showLeftWatchlist ? 'with-sidebar' : ''} ${sideVisible ? 'with-trade' : ''}`} style={{ '--side-w': `${prefs.sideWidth ?? SIDE_DEFAULT}px` } as CSSProperties}>
-        {showLeftWatchlist && <div className="sidebar-desktop">{panel()}</div>}
+      <div className={`body ${sideVisible ? 'with-trade' : ''}`} style={{ '--side-w': `${prefs.sideWidth ?? SIDE_DEFAULT}px` } as CSSProperties}>
 
         {prefs.view === 'markets' ? (
           <main className="workspace" id="content" tabIndex={-1}>
@@ -1138,11 +1128,9 @@ export function App() {
                     Details
                   </button>
                 )}
-                {prefs.view === 'chart' && (
-                  <button role="tab" aria-selected={sideActive === 'trade'} className={sideActive === 'trade' ? 'active' : ''} onClick={() => update({ tradeOpen: true, sideTab: 'trade' })}>
-                    Trade
-                  </button>
-                )}
+                <button role="tab" aria-selected={sideActive === 'trade'} className={sideActive === 'trade' ? 'active' : ''} onClick={() => update({ tradeOpen: true, sideTab: 'trade' })}>
+                  Trade
+                </button>
                 <button role="tab" aria-selected={sideActive === 'chat'} className={sideActive === 'chat' ? 'active' : ''} onClick={() => update({ tradeOpen: true, sideTab: 'chat' })}>
                   Ask AI
                 </button>
@@ -1158,8 +1146,10 @@ export function App() {
                 </button>
               </div>
               {sideActive === 'details' ? (
-                <div className="details-split">
+                <div className={`details-split ${onChart ? '' : 'watchlist-only'}`}>
                 {(detailsOn || sheetOn) && <div className="details-watchlist">{panel(undefined, wide ? undefined : closeSide)}</div>}
+                {/* The selected stock's information belongs with its chart; elsewhere Details is the watchlist. */}
+                {onChart && (
                 <StockDetails
                   symbol={symbol}
                   quote={quote}
@@ -1173,6 +1163,7 @@ export function App() {
                 >
                   {detailsOn ? below : null}
                 </StockDetails>
+                )}
                 </div>
               ) : sideActive === 'trade' ? (
                 <TradePanel
@@ -1220,14 +1211,6 @@ export function App() {
           </p>
           Prices refresh every 30 seconds and may be delayed by the exchange. Nothing on this site is investment advice. Data: Yahoo Finance (unofficial). Chart times are exchange time.
         </footer>
-      )}
-
-      {sheetOpen && (
-        <div className="sheet-backdrop" onMouseDown={() => setSheetOpen(false)}>
-          <div className="sheet" onMouseDown={(e) => e.stopPropagation()}>
-            {panel(() => setSheetOpen(false))}
-          </div>
-        </div>
       )}
 
       {welcome && (

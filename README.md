@@ -119,13 +119,14 @@ against TA-Lib ([results](scripts/talib-check/README.md)).
   name shortens with "…". The stock's name, code, exchange, price, change and market status are drawn on the chart
   itself, top left, above the OHLC legend.
 - **Details column**: on wide screens (1280 px and up) the watchlist sits at the top of the column (as on
-  TradingView), giving the chart the left sidebar's width. Drag the column's left edge to make it wider (up to
+  TradingView), so the chart keeps the full width on the left. Drag the column's left edge to make it wider (up to
   640 px or half the window; double-click to reset); the width is remembered. Below the watchlist come the name and price, the plain-English summary, day range,
   volume, 52-week range, market cap, P/E, similar stocks, the pattern track record and the what-if calculator sit in
   a column to the right of the chart, sharing it with Trade and Ask AI, so the chart gets the rest of the window.
   The Details tab is always beside Trade and Ask AI; below 1280 px it opens as a panel over the page (a bottom
   sheet on phones), like Trade.
-- **Watchlists**: multiple named lists with live prices, sparklines and pattern badges.
+- **Watchlists**: multiple named lists with live prices, sparklines and pattern badges, at the top of the right-hand
+  panel's Details tab (never a left sidebar). Picking a stock opens its chart.
 - **Markets page**: index cards, market breadth, and the NIFTY 500 / S&P 500
   top gainers and losers, refreshed every 2 minutes while the market is open.
 - **Market news**: the latest headlines beside the movers, each with a short snippet and a link to the full
@@ -191,16 +192,19 @@ against TA-Lib ([results](scripts/talib-check/README.md)).
   to the stock you last viewed in that market (the first time, the top of that market's watchlist), and Markets and
   Portfolio show that market. Opening a stock from the
   other market switches with it.
-- **Full screen** (F, or the button at the end of the toolbar): hides the site's top bar, the market ticker, the
-  watchlist and the side panel, leaving the chart toolbar and the chart. Esc or F brings them back.
+- **Full screen** (F, or the button at the end of the toolbar): hides the site's top bar, the market ticker and the
+  side panel, leaving the chart toolbar and the chart. Esc or F brings them back.
 - **Appearance**: dark and light themes, plus a colour-blind-friendly blue/orange palette for up/down. Colour carries
   meaning: one solid blue button per page (the main action), blue tints for tools, amber for Replay, violet for
   Ask AI, green and red for gains and losses; text meets WCAG AA contrast in both themes.
 - **Meet the developer**: the GitHub button in the top bar opens a dialog with the developer's name and role and
   links to the portfolio, LinkedIn and this project's code; the footer has the same three links as icons.
-- **One button for the side panel**: the watchlist button at the right of the top bar opens the Details panel with
-  the watchlist at the top (on Markets and Portfolio it shows or hides the watchlist); Ask AI and Paper trade open
-  their own tabs in the same panel.
+- **One side panel, the same on every page**: Markets, Chart and Portfolio all have the right-hand panel with
+  **Details | Trade | Ask AI**. Details is the watchlist; on the Chart tab it also has the selected stock's price,
+  key numbers, similar stocks, pattern track record and what-if calculator. Trade is a paper trade on the selected
+  stock. The watchlist button at the right of the top bar opens and closes the panel, Ask AI opens its tab, and on
+  the Chart tab Paper trade opens the Trade tab. On wide screens it is a column (drag its edge to resize); on phones
+  and tablets it slides over the page and closes after you pick a stock.
 - **Command palette** (Cmd/Ctrl+K): search stocks, or type a command such as "light theme", "show RSI" or "go to markets".
 - **Starts on the chart, remembers your setup**: every visit opens the Chart tab with your last stock, timeframe,
   indicators, layout and appearance. A first-time visitor can choose Markets or Portfolio from the welcome guide instead.
