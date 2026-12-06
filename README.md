@@ -126,23 +126,21 @@ phone on slow 4G; ranges show the spread between the two runs.
 
 | | Markets page | Chart page (Reliance, 6 months) |
 |---|---:|---:|
-| Performance, mobile | 77–82 | 87–89 |
-| Performance, desktop | 97–98 | 99 |
-| Accessibility / Best practices / SEO (desktop) | 89 / 100 / 100 | 88 / 100 / 100 |
-| First contentful paint, mobile / desktop | 2.2 s / 0.5 s | 2.6 s / 0.6 s |
-| Largest contentful paint, mobile / desktop | 2.3–3.1 s / 0.7–0.8 s | 3.2–3.5 s / 0.8 s |
-| Total blocking time | 0 ms | 0 ms |
+| Performance, mobile | 96 | 87–89 |
+| Performance, desktop | 99 | 99 |
+| Accessibility / Best practices / SEO | 100 / 100 / 100 | 100 / 100 / 100 |
+| First contentful paint, mobile / desktop | 2.2 s / 0.5–0.6 s | 2.3–2.6 s / 0.6 s |
+| Largest contentful paint, mobile / desktop | 2.3 s / 0.8 s | 3.4 s / 0.8–0.9 s |
+| Total blocking time | 0–10 ms | 0 ms |
+| Cumulative layout shift, mobile | 0.001 | 0.006 |
 | Page weight (cold load, compressed) | 221 KB | 266 KB desktop, 343 KB mobile |
 
-Scores were lower than the 17 Nov local measurement above, for causes since fixed (not yet re-measured on the
-live site):
-- **Markets page on phones:** the loading placeholders in the gainers, losers and news lists had no height, so the
-  page jumped when the data arrived (cumulative layout shift 0.27). They now take the height of the real rows;
-  a local check measures no layout shift.
-- **Accessibility 88–89:** the side panel's close button sat inside its tab list, some buttons' accessible names
-  didn't contain their visible text, the footer's link icons were smaller than the 24 px touch-target guideline,
-  one heading level was skipped, and two small labels were slightly under the AA contrast ratio. All fixed;
-  Lighthouse on the local build now scores accessibility 100 on both pages, phone and desktop.
+Earlier the same day, before a fix, the Markets page scored 77–82 on phones: the loading placeholders in the
+gainers, losers and news lists had no height, so the page jumped when the data arrived (layout shift 0.27). They
+now take the height of the real rows. The same release raised accessibility from 88–89 to 100 (the side panel's
+close button moved out of its tab list, accessible names now include the visible text, 24 px touch targets for the
+footer links, heading order, and two labels brought up to AA contrast). The Chart page on phones is limited by its
+largest paint, the chart itself, which waits for the price history and the charting library on slow 4G.
 
 ### What keeps it fast
 
