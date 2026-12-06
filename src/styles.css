@@ -6835,7 +6835,7 @@ button.pt-row:hover {
 
 /* Narrower: two bars. Bar 1: stock, period, interval | Paper trade, full screen.
    Bar 2: chart tools (with words, there's room) | Image, Share, Details. */
-@container workspace (max-width: 1060px) {
+@container workspace (max-width: 959px) {
   .workspace.chart-view .actions-row > .symbol-box { order: 1; }
   .workspace.chart-view .actions-row > .range-group { order: 2; }
   .workspace.chart-view .actions-row > .tb-spacer.a { order: 3; }
@@ -6848,13 +6848,13 @@ button.pt-row:hover {
   .workspace.chart-view .actions-row > .share-tools { order: 9; }
 }
 
-@container workspace (min-width: 700px) and (max-width: 1060px) {
+@container workspace (min-width: 700px) and (max-width: 959px) {
   .workspace.chart-view .actions-row .tools .btn-label {
     display: inline;
   }
 }
 
-@container workspace (min-width: 760px) and (max-width: 1060px) {
+@container workspace (min-width: 760px) and (max-width: 959px) {
   .workspace.chart-view .actions-row .share-tools .btn-label {
     display: inline;
   }
@@ -6984,7 +6984,7 @@ button.pt-row:hover {
 }
 
 /* One bar: stock, period, interval, tools | Image, Share, Details, Paper trade, full screen. */
-@container workspace (min-width: 1061px) {
+@container workspace (min-width: 960px) {
   .workspace.chart-view .actions-row > .symbol-box { order: 1; }
   .workspace.chart-view .actions-row > .range-group { order: 2; }
   .workspace.chart-view .actions-row > .tools { order: 3; }
@@ -6994,7 +6994,7 @@ button.pt-row:hover {
   .workspace.chart-view .actions-row > .focus-btn { order: 8; }
 }
 
-@container workspace (min-width: 600px) and (max-width: 1060px) {
+@container workspace (min-width: 600px) and (max-width: 959px) {
   .workspace.chart-view .actions-row .tools .btn-label {
     display: inline;
   }
@@ -7090,7 +7090,7 @@ button.pt-row:hover {
   max-width: 200px;
 }
 
-@container workspace (min-width: 1061px) {
+@container workspace (min-width: 960px) {
   .workspace.chart-view .actions-row {
     flex-wrap: nowrap;
   }
@@ -7110,7 +7110,7 @@ button.pt-row:hover {
 }
 
 /* Two bars / phone: the stock box shows the code only, capped so bar 1 never spills over. */
-@container workspace (max-width: 1060px) {
+@container workspace (max-width: 959px) {
   .workspace.chart-view .actions-row > .symbol-box {
     max-width: 160px;
   }
@@ -7581,5 +7581,53 @@ button.pt-row:hover {
   .chart-actions.row .draw-tools .icon-btn {
     min-width: 36px;
     flex: none;
+  }
+}
+
+/* Compact Paper trade and interval box, so the toolbar fits on one line on common laptop windows. */
+.workspace.chart-view .actions-row .interval-select select {
+  width: 82px;
+  padding: 0 20px 0 9px;
+  background-position: right 6px center;
+}
+
+.workspace.chart-view .actions-row > .trade-btn {
+  gap: 5px;
+  padding: 0 10px;
+  font-size: 12.5px;
+}
+
+.workspace.chart-view .actions-row > .trade-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+.workspace.chart-view .actions-row .chip {
+  padding: 4px 5px;
+}
+
+.workspace.chart-view .actions-row .interval-select select {
+  width: 76px;
+  padding: 0 18px 0 8px;
+}
+
+/* "Paper trade" in full from 980 px of chart area; "Trade" below, so one line still fits. */
+@container workspace (max-width: 979px) {
+  .workspace.chart-view .actions-row .label-long {
+    display: none;
+  }
+
+  .workspace.chart-view .actions-row .label-short {
+    display: inline;
+  }
+}
+
+@container workspace (min-width: 980px) {
+  .workspace.chart-view .actions-row .label-long {
+    display: inline;
+  }
+
+  .workspace.chart-view .actions-row .label-short {
+    display: none;
   }
 }
