@@ -3465,6 +3465,12 @@ button.pt-row:hover {
   border-bottom: 1px solid var(--border);
 }
 
+.side-tablist {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
 .side-tabs [role='tab'] {
   padding: 8px 12px 9px;
   border: none;
@@ -5146,7 +5152,8 @@ button.pt-row:hover {
   overflow-y: auto;
 }
 
-.details-panel h3 {
+.details-panel h3,
+.details-panel h2.dp-head {
   margin: 0 0 8px;
   font-size: 11px;
   font-weight: 600;
@@ -6027,7 +6034,6 @@ button.pt-row:hover {
 
 .view-tabs button.active .view-sym {
   color: var(--accent-text);
-  opacity: 0.8;
 }
 
 .chip.active {
@@ -6080,9 +6086,6 @@ button.pt-row:hover {
   fill: var(--ai);
 }
 
-.side-tabs button[aria-selected='true']:last-of-type {
-  color: inherit;
-}
 
 /* Selected stock in the watchlist. */
 .wl-row.active {
@@ -7397,13 +7400,19 @@ button.pt-row:hover {
 .footer .credit .credit-links {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  margin-left: 8px;
+  gap: 2px;
+  margin-left: 4px;
   vertical-align: middle;
 }
 
+/* 24 px touch targets (WCAG 2.2 target size) around the 15 px icons. */
 .footer .credit .credit-links a {
   display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  min-height: 24px;
+  border-radius: 6px;
   color: var(--text-2);
 }
 
@@ -7630,4 +7639,14 @@ button.pt-row:hover {
   .workspace.chart-view .actions-row .label-short {
     display: none;
   }
+}
+
+/* The selected watchlist row's tinted background needs a slightly lighter red (or orange) in dark themes. */
+:root:not([data-theme='light']) .wl-row.active .wl-change.down {
+  color: color-mix(in srgb, var(--down) 86%, #fff);
+}
+
+/* Placeholder rows in lists take their full height, so the page doesn't jump when the data arrives. */
+li.skeleton {
+  display: block;
 }

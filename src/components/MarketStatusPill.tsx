@@ -26,6 +26,7 @@ export function MarketStatusPill({ market, compact = false, selected, onSelect }
     <>
       <span className="status-dot" aria-hidden />
       <span className="status-market">{FLAGS[market]}</span>
+      <span className="visually-hidden"> ({cfg.name} market)</span>
       <span className="status-label">{s.state === 'holiday' ? 'Holiday' : s.label}</span>
       {!compact && (
         <span className="status-next">
@@ -46,7 +47,6 @@ export function MarketStatusPill({ market, compact = false, selected, onSelect }
       className={`status-pill market-switch state-${s.state} ${selected ? 'selected' : ''}`}
       onClick={onSelect}
       aria-pressed={!!selected}
-      aria-label={`${cfg.name} market, ${s.label}${selected ? ' (selected)' : `: switch to ${cfg.name}`}`}
       title={`${selected ? `Showing ${cfg.name}` : `Switch charts, Markets and Portfolio to ${cfg.name}`}\n${title}`}
     >
       {body}

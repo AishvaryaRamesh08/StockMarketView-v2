@@ -40,13 +40,13 @@ export function StockDetails({ symbol, quote, profile, glance, watched, watchlis
       />
       {glance.length > 0 && <GlanceList glance={glance} />}
       <section>
-        <h3>Key numbers</h3>
+        <h2 className="dp-head">Key numbers</h2>
         <QuoteStats quote={quote} profile={profile} vertical />
       </section>
       {children && <div className="details-more">{children}</div>}
       {(profile?.sector || quote.exchange) && (
         <section>
-          <h3>Company</h3>
+          <h2 className="dp-head">Company</h2>
           <dl className="quote-stats vertical">
             {profile?.sector && (
               <div>
@@ -78,7 +78,7 @@ export function StockDetails({ symbol, quote, profile, glance, watched, watchlis
 function GlanceList({ glance }: { glance: SummaryPart[] }) {
   return (
     <section>
-      <h3>At a glance</h3>
+      <h2 className="dp-head">At a glance</h2>
       <ul className="details-glance" aria-label="Chart summary">
         {glance.map((p) => (
           <li key={p.text}>

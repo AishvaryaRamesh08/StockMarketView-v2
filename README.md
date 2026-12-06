@@ -18,6 +18,21 @@ Built by **Aishvarya Ramesh**: MS MIS at Texas A&M, previously Senior Software E
 
 On the site, the GitHub button in the top bar opens "Meet the developer" with the same links.
 
+## Highlights
+
+- **Chart first.** One toolbar above the chart, the drawing tools down its left edge, and everything else in one
+  side panel (Details | Trade | Ask AI) that is the same on every page and can be resized or closed.
+- **Explains itself.** A plain-English summary of every chart, and hover explanations written for beginners on
+  every indicator, pattern and number.
+- **Tests patterns against history.** Every candlestick pattern on a stock is checked against 10 years of its daily
+  candles and compared with how the stock usually behaves.
+- **Practice without risk.** Paper trading in ₹ and $, and Replay, which hides the future and lets you trade
+  candle by candle.
+- **AI that drives the site.** Ask AI (Gemini, your own key) opens charts, adds indicators and reviews your paper
+  portfolio from typed or spoken requests. It never gives buy/sell advice and cannot place trades.
+- **Free to run.** One Cloudflare Worker on the free plan with an edge cache, so each stock is fetched from the
+  data source at most once every 20 seconds however many people are watching it.
+
 ## Status
 
 | Phase | Scope | State |
@@ -35,7 +50,7 @@ On the site, the GitHub button in the top bar opens "Meet the developer" with th
 
 | v1 (2021) | v2 (2026) |
 |---|---|
-| ![v1: NIFTY 50 daily chart in Dash and Plotly](media/v1-chart.png) | ![v2: Reliance daily chart with moving averages, engulfing markers, RSI, the drawing rail and the Details column](media/v2-chart.png) |
+| ![v1: NIFTY 50 daily chart in Dash and Plotly](media/v1-chart.png) | ![v2: Reliance daily chart with moving averages, engulfing markers, RSI, the drawing rail and the side panel with the watchlist](media/v2-chart.png) |
 
 | v2 Markets page | Pattern track record | What if you had invested | Replay | Phone |
 |---|---|---|---|---|
@@ -47,7 +62,8 @@ Both versions measured on the same laptop on 17 Nov 2026: v1 running locally (it
 v2's production build running locally in Cloudflare's own runtime (`wrangler dev`). Lighthouse 12, cold load;
 "mobile" is Lighthouse's simulated mid-range phone on slow 4G. The Markets page's mobile score varied between 84 and 96
 across runs, depending on which data arrived first. v1's original Heroku address no longer exists
-(Heroku ended its free plan in 2022), so it could not be measured online.
+(Heroku ended its free plan in 2022), so it could not be measured online. The live site's current numbers, measured
+after the Phase 8 changes, are under [Performance](#performance-and-optimization).
 
 | | v1 | v2 Markets page | v2 Chart page |
 |---|---:|---:|---:|
@@ -59,7 +75,7 @@ across runs, depending on which data arrived first. v1's original Heroku address
 | Page weight (cold load) | 7.3 MB | 0.2 MB | 0.2–0.3 MB |
 | Requests every minute while a market is open | 2 full re-renders of each chart (about 25 KB each for one year of daily candles); the server re-downloads the whole history from Yahoo for every visitor | about 2.5 small requests (one batched quote request every 30 s, gainers and losers every 2 minutes), shared through an edge cache | about 4 small requests (the newest candles and one batched quote request, every 30 s), shared through a 20-second edge cache |
 | Hosting | Heroku (paid since 2022) | Cloudflare Workers free plan | |
-| Code | 1,085 lines of Python in two files | 20,754 lines of TypeScript and CSS, plus 1,857 lines of tests (219 tests) | |
+| Code | 1,085 lines of Python in two files | 20,788 lines of TypeScript and CSS, plus 1,857 lines of tests (219 tests) | |
 
 ### Features
 
@@ -100,6 +116,58 @@ against TA-Lib ([results](scripts/talib-check/README.md)).
   the paper portfolio, and an AI portfolio review that describes but never recommends.
 - What reached the live site: every phase was reviewed locally before I approved deploying it.
 
+## Performance and optimization
+
+### Measured on the live site
+
+Lighthouse 12.8 against https://stockmarketview.aishvaryaramesh.workers.dev on 6 Dec 2026, two cold-load runs of
+each page from a home connection in the US, with both markets closed. "Mobile" is Lighthouse's simulated mid-range
+phone on slow 4G; ranges show the spread between the two runs.
+
+| | Markets page | Chart page (Reliance, 6 months) |
+|---|---:|---:|
+| Performance, mobile | 77–82 | 87–89 |
+| Performance, desktop | 97–98 | 99 |
+| Accessibility / Best practices / SEO (desktop) | 89 / 100 / 100 | 88 / 100 / 100 |
+| First contentful paint, mobile / desktop | 2.2 s / 0.5 s | 2.6 s / 0.6 s |
+| Largest contentful paint, mobile / desktop | 2.3–3.1 s / 0.7–0.8 s | 3.2–3.5 s / 0.8 s |
+| Total blocking time | 0 ms | 0 ms |
+| Page weight (cold load, compressed) | 221 KB | 266 KB desktop, 343 KB mobile |
+
+Scores were lower than the 17 Nov local measurement above, for causes since fixed (not yet re-measured on the
+live site):
+- **Markets page on phones:** the loading placeholders in the gainers, losers and news lists had no height, so the
+  page jumped when the data arrived (cumulative layout shift 0.27). They now take the height of the real rows;
+  a local check measures no layout shift.
+- **Accessibility 88–89:** the side panel's close button sat inside its tab list, some buttons' accessible names
+  didn't contain their visible text, the footer's link icons were smaller than the 24 px touch-target guideline,
+  one heading level was skipped, and two small labels were slightly under the AA contrast ratio. All fixed;
+  Lighthouse on the local build now scores accessibility 100 on both pages, phone and desktop.
+
+### What keeps it fast
+
+- **Small first load.** The JavaScript the browser needs first is about 185 KB compressed: the app (126 KB) and the
+  charting library, [Lightweight Charts](https://github.com/tradingview/lightweight-charts) (58 KB), plus 18 KB of
+  CSS. No web fonts are downloaded; the site uses the system's own fonts.
+- **Code splitting.** The chart, multi-timeframe grid, Portfolio, Ask AI, Replay, pattern track record, what-if
+  calculator and welcome guide each load only when first shown (`React.lazy`), each 1–10 KB compressed.
+- **Search index on demand.** The list of about 18,000 stocks (220 KB compressed) downloads only the first time
+  search is opened.
+- **Edge cache.** The Worker caches every data response at the Cloudflare location nearest the visitor: 20 seconds
+  for live prices, 2 minutes for gainers and losers, 5 minutes for long history and an hour for news, so a popular
+  stock costs one call to the data source per 20 seconds in total, not one per visitor.
+- **Only what changed.** After the first load the chart asks for just the newest candles and updates them in place,
+  instead of downloading the whole history again as v1 did.
+- **Batched and paused.** Prices for lists (watchlist, ticker, compared stocks) come in one request per 20 stocks;
+  polling slows to every 5 minutes while a market is closed and stops while the tab is hidden. One open tab stays
+  under about 6 requests a minute ([details](#how-it-works)).
+- **Static files never touch the Worker.** Cloudflare serves the built site directly; the Worker runs only for
+  `/api/*`, which keeps it inside the free plan's 100,000 requests a day.
+- **Heavy work done ahead of time.** Scanning 1,000 stocks for patterns needs one request per stock, so it runs in
+  GitHub Actions after each market close and the site reads the finished result.
+- **Smooth resizing.** The chart is drawn on a canvas, and dragging the side panel's edge only updates a CSS
+  variable until you let go, so React doesn't re-render the page on every pointer move.
+
 ## Features so far
 
 - **Live charts** for NSE, BSE, NYSE and NASDAQ stocks and indices, refreshed every 30 seconds while the market is open.
@@ -113,18 +181,15 @@ against TA-Lib ([results](scripts/talib-check/README.md)).
   the first candle or as **% of each one's high** in the period, so every line peaks at 100% and the shapes line up.
 - **Multi-timeframe** (optional; the single chart is the default): four charts of the same stock in a 2×2 grid,
   15-minute, hourly, daily and weekly by default, each changeable, with synced crosshairs.
-- **Chart-first layout** (like TradingView): on a wide screen one toolbar above the chart (stock search box, period,
-  candle interval, Indicators, Compare, Replay, 1 / 4 charts, Image, Share, Paper trade, full screen); on
-  narrower screens two bars, each with one job. The toolbar never wraps: buttons keep their size and a long company
+- **Chart-first layout** (like TradingView): when the chart area is at least 960 px wide, one toolbar above the chart
+  (stock search box, period, candle interval, Indicators, Compare, Replay, 1 / 4 charts, Image, Share, Paper trade,
+  full screen); narrower, two bars, each with one job; on phones the drawing tools become a row above the chart. The toolbar never wraps: buttons keep their size and a long company
   name shortens with "…". The stock's name, code, exchange, price, change and market status are drawn on the chart
   itself, top left, above the OHLC legend.
-- **Details column**: on wide screens (1280 px and up) the watchlist sits at the top of the column (as on
-  TradingView), so the chart keeps the full width on the left. Drag the column's left edge to make it wider (up to
-  640 px or half the window; double-click to reset); the width is remembered. Below the watchlist come the name and price, the plain-English summary, day range,
-  volume, 52-week range, market cap, P/E, similar stocks, the pattern track record and the what-if calculator sit in
-  a column to the right of the chart, sharing it with Trade and Ask AI, so the chart gets the rest of the window.
-  The Details tab is always beside Trade and Ask AI; below 1280 px it opens as a panel over the page (a bottom
-  sheet on phones), like Trade.
+- **Details tab**: on the Chart page, below the watchlist come the stock's name and price, the plain-English
+  summary, day range, volume, 52-week range, market cap, P/E, similar stocks, the pattern track record and the
+  what-if calculator, so the chart itself keeps the rest of the window. On Markets and Portfolio, Details is just
+  the watchlist. (See **One side panel** below for how the panel opens, closes and resizes.)
 - **Watchlists**: multiple named lists with live prices, sparklines and pattern badges, at the top of the right-hand
   panel's Details tab (never a left sidebar). Picking a stock opens its chart.
 - **Markets page**: index cards, market breadth, and the NIFTY 500 / S&P 500
@@ -145,7 +210,7 @@ against TA-Lib ([results](scripts/talib-check/README.md)).
   start date, with the future hidden and indicators computed only from what has happened so far. A separate
   practice account (₹1,00,000 / $10,000) trades at each candle's close, and your result is shown against buy and
   hold. You can step back to look, but trades only happen on the furthest candle reached.
-- **Pattern track record**: below the chart, every candlestick pattern's history on that stock over 10 years of
+- **Pattern track record**: in the Details tab (below the chart whenever the Details column isn't open), every candlestick pattern's history on that stock over 10 years of
   daily candles: how many times it formed, how often the price went the expected way 5, 10 or 20 days later, the
   average, best and worst move, and whether that beats the stock's normal behaviour (its base rate).
 - **What if you had invested**: a monthly SIP or a one-time investment in the stock from 1, 3 or 5 years ago, or from the
@@ -203,8 +268,9 @@ against TA-Lib ([results](scripts/talib-check/README.md)).
   **Details | Trade | Ask AI**. Details is the watchlist; on the Chart tab it also has the selected stock's price,
   key numbers, similar stocks, pattern track record and what-if calculator. Trade is a paper trade on the selected
   stock. The watchlist button at the right of the top bar opens and closes the panel, Ask AI opens its tab, and on
-  the Chart tab Paper trade opens the Trade tab. On wide screens it is a column (drag its edge to resize); on phones
-  and tablets it slides over the page and closes after you pick a stock.
+  the Chart tab Paper trade opens the Trade tab. On screens 1280 px and wider it is a column beside the chart: drag
+  its left edge to make it 280–640 px wide (never more than half the window; double-click to reset), and the width
+  is remembered. Below 1280 px it slides over the page (a bottom sheet on phones) and closes after you pick a stock.
 - **Command palette** (Cmd/Ctrl+K): search stocks, or type a command such as "light theme", "show RSI" or "go to markets".
 - **Starts on the chart, remembers your setup**: every visit opens the Chart tab with your last stock, timeframe,
   indicators, layout and appearance. A first-time visitor can choose Markets or Portfolio from the welcome guide instead.
@@ -242,7 +308,7 @@ Yahoo Finance chart + spark endpoints
 
   A very long watchlist (more than about 13 stocks alongside the indices and similar stocks) needs a second quote
   batch, adding 2 a minute.
-- **Search index** (`public/symbols.json`, 18.8k symbols, about 240 KB gzipped) loads only when search is first opened.
+- **Search index** (`public/symbols.json`, about 18,000 symbols, about 220 KB gzipped) loads only when search is first opened.
 - **No accounts or database.** Preferences are kept in the visitor's browser.
 - **Market-wide data**: `/api/pulse` prices all ~500 stocks of a market in 25 batched calls, cached for 2 minutes.
   Work that needs one request per stock runs in GitHub Actions instead (`.github/workflows/market-data.yml`):

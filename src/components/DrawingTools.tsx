@@ -63,7 +63,7 @@ export function DrawingTools(p: Props) {
             aria-pressed={p.tool === t}
             onClick={() => p.onTool(p.tool === t ? null : t)}
             data-tip={`${TOOL_LABEL[t]} · ${ALT}${KEY_OF[t]}`}
-            aria-label={TOOL_LABEL[t]}
+            aria-label={TOOL_SHORT[t] === TOOL_LABEL[t].split(' ')[0] ? TOOL_LABEL[t] : `${TOOL_SHORT[t]} (${TOOL_LABEL[t]})`}
             aria-keyshortcuts={`Alt+${KEY_OF[t]}`}
           >
             <svg viewBox="0 0 18 18" aria-hidden>

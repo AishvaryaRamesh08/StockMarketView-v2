@@ -770,13 +770,13 @@ export function App() {
           </button>
         </nav>
 
-        <button className="search-trigger" data-tour="search" onClick={() => setSearch('chart')} aria-label="Search India &amp; US stocks" title="Search ('/')">
+        <button className="search-trigger" data-tour="search" onClick={() => setSearch('chart')} aria-keyshortcuts={isMac ? 'Meta+K /' : 'Control+K /'} title="Search ('/')">
           <svg viewBox="0 0 24 24" aria-hidden>
             <circle cx="11" cy="11" r="7" />
             <path d="m20 20-3.5-3.5" />
           </svg>
           <span>Search India &amp; US stocks</span>
-          <kbd>{isMac ? '⌘' : 'Ctrl'} K</kbd>
+          <kbd aria-hidden>{isMac ? '⌘' : 'Ctrl'} K</kbd>
         </button>
 
         <div className="topbar-status">
@@ -1114,7 +1114,8 @@ export function App() {
           <div className="trade-dock" onMouseDown={(e) => e.target === e.currentTarget && closeSide()}>
             {wide && <SideResizer width={prefs.sideWidth} onChange={(sideWidth) => update({ sideWidth })} />}
             <div className="side-panel" data-tour="side">
-              <div className="side-tabs" role="tablist" aria-label="Side panel">
+              <div className="side-tabs">
+                <div className="side-tablist" role="tablist" aria-label="Side panel">
                 {detailsTab && (
                   <button
                     role="tab"
@@ -1134,6 +1135,7 @@ export function App() {
                 <button role="tab" aria-selected={sideActive === 'chat'} className={sideActive === 'chat' ? 'active' : ''} onClick={() => update({ tradeOpen: true, sideTab: 'chat' })}>
                   Ask AI
                 </button>
+                </div>
                 <button
                   className="icon-btn side-close"
                   onClick={() => (!wide ? closeSide() : update(sideActive === 'details' ? { details: false } : { tradeOpen: false }))}
